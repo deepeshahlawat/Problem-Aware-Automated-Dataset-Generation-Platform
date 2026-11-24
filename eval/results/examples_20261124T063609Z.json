@@ -1,0 +1,113 @@
+[
+  {
+    "example": "hotel",
+    "problem": "Predict whether a hotel booking will be cancelled, at the moment the booking is made",
+    "target": "is_cancelled",
+    "task": "classification",
+    "n_features": 15,
+    "selected": [
+      "hotel_bookings"
+    ],
+    "rejected": [
+      "hf_laptops_train",
+      "hf_laptops_test",
+      "delhi_magicbricks",
+      "uci_bank_marketing",
+      "uci_bike_sharing_day",
+      "uci_wine_red",
+      "uci_wine_white",
+      "uci_student_math",
+      "uci_student_portuguese"
+    ],
+    "deliverable": true,
+    "status": "passed",
+    "critical": [],
+    "rows_in": 119390,
+    "rows_out": 78152,
+    "dedupe": {
+      "exact": 31994,
+      "near": 9244,
+      "conflicts": 0
+    },
+    "kept": [
+      "lead_time",
+      "market_segment",
+      "distribution_channel",
+      "previous_cancellations",
+      "previous_bookings_not_canceled",
+      "deposit_type",
+      "adr",
+      "x_agent",
+      "x_arrival_date_year",
+      "x_country",
+      "x_customer_type",
+      "x_required_car_parking_spaces",
+      "x_total_of_special_requests"
+    ],
+    "leakage": [
+      [
+        "x_assigned_room_type",
+        "semantic: future_info (The final assigned room may be determined or changed after the book"
+      ],
+      [
+        "x_booking_changes",
+        "semantic: future_info (This count can accumulate from changes made after the initial booki"
+      ],
+      [
+        "x_reservation_status",
+        "semantic: future_info (Reservation status records the eventual outcome, including cancella"
+      ],
+      [
+        "x_reservation_status_date",
+        "semantic: future_info (The status date is associated with the eventual reservation outcome"
+      ]
+    ],
+    "metadata": [],
+    "metric": "roc_auc",
+    "holdout": {
+      "selected": 0.9018,
+      "all_columns": 1.0
+    },
+    "chosen": "S-base",
+    "ai_review_missing": false,
+    "recency": {
+      "mode": "recent_weighted",
+      "half_life_years": 5.0,
+      "rows_in": 78152,
+      "rows_out": 78152,
+      "dated_from_column": 78152,
+      "dated_from_source": 0,
+      "undated": 0,
+      "removed_outside_window": 0,
+      "mean_weight": 0.243
+    },
+    "cost_usd": 0.01042,
+    "runtime_s": 134.5
+  },
+  {
+    "example": "student",
+    "problem": "Predict a student's final grade for the school year, at the start of the school year",
+    "target": "final_grade",
+    "task": "regression",
+    "n_features": 12,
+    "selected": [
+      "uci_student_math",
+      "uci_student_portuguese"
+    ],
+    "rejected": [
+      "hf_laptops_train",
+      "hf_laptops_test",
+      "delhi_magicbricks",
+      "uci_bank_marketing",
+      "uci_bike_sharing_day",
+      "uci_wine_red",
+      "uci_wine_white",
+      "hotel_bookings"
+    ],
+    "deliverable": false,
+    "status": "not_deliverable",
+    "blocking": [
+      "required feature 'prior_year_final_grade' not found"
+    ]
+  }
+]

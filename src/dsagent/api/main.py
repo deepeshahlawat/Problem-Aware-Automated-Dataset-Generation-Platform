@@ -44,6 +44,7 @@ class NewJob(BaseModel):
 class ApproveSpec(BaseModel):
     drop_features: list[str] = Field(default_factory=list)
     overrides: dict[str, dict] = Field(default_factory=dict)
+    min_rows: int | None = Field(default=None, ge=1)
 
 
 class ApproveFeasibility(BaseModel):
@@ -112,7 +113,7 @@ def approve_spec(job_id: str, body: ApproveSpec) -> dict:
     job = _job(job_id)
     if job.status not in ("spec_ready", "feasibility_ready"):
         raise HTTPException(409, f"cannot approve the spec while the job is '{job.status}'")
-    _llm_errors(pipeline.approve_spec, job, body.drop_features, None, body.overrides)
+    _llm_errors(pipeline.approve_spec, job, body.drop_features, None, body.overrides, body.min_rows)
     return pipeline.job_view(job)
 
 

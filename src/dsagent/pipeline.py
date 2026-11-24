@@ -26,7 +26,7 @@ from dsagent.config import Settings, get_settings
 from dsagent.llm import Budget, LLMCallCache, LLMClient
 from dsagent.schemas.spec import DatasetSpec
 from dsagent.stages.discovery import DiscoveryResult, discover_sources
-from dsagent.stages.discovery.catalogs import CuratedContextCatalog, LocalManifestCatalog
+from dsagent.stages.discovery.catalogs import CuratedContextCatalog, LocalManifestCatalog, detect_separator
 from dsagent.stages.integration import IntegrationResult, integrate
 from dsagent.stages.integration.union import SourceTable
 from dsagent.stages.recency import RecencyReport, apply_recency
@@ -84,11 +84,14 @@ def start_job(problem: str, settings: Settings | None = None) -> Job:
 
 
 def approve_spec(job: Job, drop_features: list[str] | None = None, settings: Settings | None = None,
-                 overrides: dict[str, dict] | None = None) -> Job:
+                 overrides: dict[str, dict] | None = None, min_rows: int | None = None) -> Job:
     """Checkpoint 1 passed, then Stage 2. The user may remove features and correct
     a feature's type or required flag (overrides: {name: {"dtype": ..., "required": ...}})."""
     settings = settings or get_settings()
     drop = set(drop_features or [])
+    if min_rows and min_rows != job.spec.min_rows:
+        job.spec = job.spec.model_copy(update={"min_rows": int(min_rows)})
+        job.note(f"user set minimum rows to {min_rows}")
     if overrides:
         allowed = {"dtype", "required"}
         feats = []
@@ -117,6 +120,28 @@ def approve_spec(job: Job, drop_features: list[str] | None = None, settings: Set
     return job
 
 
+def approve_spec_as_operator(job: Job, settings: Settings | None = None) -> list[str]:
+    """Scripted stand-in for the human at checkpoint 1, used by the evaluation scripts.
+
+    One fixed rule for every example (no per-example tuning): approve the spec as proposed;
+    if the only blockers are *required features that no source has* while the target is
+    available, mark those features optional (what a user would do in the UI) and re-run
+    discovery. Returns the decisions taken, which are logged on the job.
+    """
+    approve_spec(job, settings=settings)
+    d = job.discovery
+    missing = [f.feature for f in d.feasibility if f.status == "not_found"
+               and any(x.name == f.feature and x.required for x in job.spec.features)]
+    target_ok = any(f.feature == job.spec.target.name and f.status in ("found", "partial") for f in d.feasibility)
+    only_required = all("required feature" in b for b in d.blocking)
+    if d.deliverable or not (missing and target_ok and only_required):
+        return []
+    approve_spec(job, settings=settings, overrides={m: {"required": False} for m in missing})
+    decision = f"operator marked as optional (no source has them): {missing}"
+    job.note(decision)
+    return [decision]
+
+
 def _entity_tables(job: Job, settings: Settings) -> list[SourceTable]:
     manifest_path = ROOT / settings.source_manifest_path
     manifest = {e["source_id"]: e for e in json.loads(manifest_path.read_text(encoding="utf-8"))}
@@ -124,8 +149,14 @@ def _entity_tables(job: Job, settings: Settings) -> list[SourceTable]:
     for c in job.discovery.selected_candidates():
         if c.role != "entity" or c.source_id not in manifest:
             continue
-        path = manifest_path.parent / manifest[c.source_id]["path"]
-        tables.append(SourceTable(c, pl.read_csv(path, infer_schema=False, encoding="utf8-lossy")))
+        entry = manifest[c.source_id]
+        path = manifest_path.parent / entry["path"]
+        df = pl.read_csv(path, infer_schema=False, encoding="utf8-lossy",
+                         separator=detect_separator(path, entry.get("separator")))
+        fixed = {k: v for k, v in (entry.get("fixed_values") or {}).items() if k not in df.columns}
+        if fixed:
+            df = df.with_columns([pl.lit(v).alias(k) for k, v in fixed.items()])
+        tables.append(SourceTable(c, df))
     return tables
 
 
@@ -160,7 +191,14 @@ def build(job: Job, continue_on_review: bool = False, settings: Settings | None 
             job.stage = "Weighting by recency"
             job.note("Stage 6: recency weighting")
             src_dates = {c.source_id: c.last_updated for c in job.discovery.selected_candidates() if c.last_updated}
-            table, job.recency = apply_recency(job.validation.table, spec, None, src_dates, settings)
+            # Use the data's own observation date when the spec has a date feature (e.g. a day).
+            vt = job.validation.table
+            date_col = next((f.name for f in spec.features if f.dtype == "date" and f.name in vt.columns
+                             and vt[f.name].null_count() < vt.height), None)
+            if date_col is None:  # otherwise any collected column that holds dates
+                date_col = next((c for c in vt.columns if not c.startswith("_") and vt[c].dtype == pl.Date
+                                 and vt[c].null_count() < vt.height), None)
+            table, job.recency = apply_recency(job.validation.table, spec, date_col, src_dates, settings)
 
             job.stage = "Scoring features"
             job.note("Stage 7: relevance + source selection")

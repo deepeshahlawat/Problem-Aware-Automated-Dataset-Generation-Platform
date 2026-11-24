@@ -34,5 +34,101 @@
     "licence": null,
     "region": "Delhi",
     "notes": "No licence stated; private testing only. Per_Sqft = Price / Area (leakage test E10)."
+  },
+  {
+    "source_id": "uci_bank_marketing",
+    "title": "Bank Marketing (Portuguese bank, direct phone campaigns 2008-2010)",
+    "path": "raw/uci_bank_marketing.csv",
+    "url": "https://archive.ics.uci.edu/dataset/222/bank+marketing",
+    "kind": "file",
+    "role": "entity",
+    "authority_class": "academic_or_open_repo",
+    "licence": "CC BY 4.0",
+    "last_updated": "2023-08-18T00:00:00Z",
+    "notes": "Moro, Rita & Cortez (2014), DOI 10.24432/C5K306. y = subscribed to a term deposit. The dataset's own notes say 'duration' is only known after the call (outcome) and should be discarded for realistic prediction."
+  },
+  {
+    "source_id": "uci_bike_sharing_day",
+    "title": "Bike Sharing daily counts (Capital Bikeshare, Washington D.C., 2011-2012)",
+    "path": "raw/uci_bike_sharing_day.csv",
+    "url": "https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset",
+    "kind": "file",
+    "role": "entity",
+    "authority_class": "academic_or_open_repo",
+    "licence": "CC BY 4.0",
+    "last_updated": "2024-03-10T00:00:00Z",
+    "notes": "Fanaee-T (2013), DOI 10.24432/C5W894. cnt = casual + registered. temp/atemp/hum/windspeed are normalised (divided by 41, 50, 100, 67)."
+  },
+  {
+    "source_id": "uci_wine_red",
+    "title": "Wine Quality: red Vinho Verde samples",
+    "path": "raw/uci_wine_red.csv",
+    "url": "https://archive.ics.uci.edu/dataset/186/wine+quality",
+    "kind": "file",
+    "role": "entity",
+    "authority_class": "academic_or_open_repo",
+    "licence": "CC BY 4.0",
+    "last_updated": "2023-11-15T00:00:00Z",
+    "fixed_values": {
+      "wine_type": "red"
+    },
+    "notes": "Cortez et al. (2009), DOI 10.24432/C56S3T. Quality is a sensory score 0-10."
+  },
+  {
+    "source_id": "uci_wine_white",
+    "title": "Wine Quality: white Vinho Verde samples",
+    "path": "raw/uci_wine_white.csv",
+    "url": "https://archive.ics.uci.edu/dataset/186/wine+quality",
+    "kind": "file",
+    "role": "entity",
+    "authority_class": "academic_or_open_repo",
+    "licence": "CC BY 4.0",
+    "last_updated": "2023-11-15T00:00:00Z",
+    "fixed_values": {
+      "wine_type": "white"
+    },
+    "notes": "Cortez et al. (2009), DOI 10.24432/C56S3T. Second file of the same study."
+  },
+  {
+    "source_id": "hotel_bookings",
+    "title": "Hotel booking demand (city + resort hotel, Portugal, 2015-2017)",
+    "path": "raw/uci_hotel_bookings_tidytuesday.csv",
+    "url": "https://www.sciencedirect.com/science/article/pii/S2352340918315191",
+    "kind": "file",
+    "role": "entity",
+    "authority_class": "academic_or_open_repo",
+    "licence": "Open-access Data in Brief article; dataset licence to verify before publishing",
+    "last_updated": "2019-02-01T00:00:00Z",
+    "notes": "Antonio, Almeida & Nunes (2019), Data in Brief. Mirror: TidyTuesday 2020-02-11. reservation_status (Canceled/Check-Out/No-Show) and reservation_status_date are set after the outcome."
+  },
+  {
+    "source_id": "uci_student_math",
+    "title": "Student performance: mathematics (two Portuguese secondary schools)",
+    "path": "raw/uci_student_math.csv",
+    "url": "https://archive.ics.uci.edu/dataset/320/student+performance",
+    "kind": "file",
+    "role": "entity",
+    "authority_class": "academic_or_open_repo",
+    "licence": "CC BY 4.0",
+    "last_updated": "2014-11-26T00:00:00Z",
+    "fixed_values": {
+      "subject": "mathematics"
+    },
+    "notes": "Cortez & Silva (2008), DOI 10.24432/C5TG7T. G1, G2 are the first- and second-period grades of the same year as the final grade G3."
+  },
+  {
+    "source_id": "uci_student_portuguese",
+    "title": "Student performance: Portuguese language (two Portuguese secondary schools)",
+    "path": "raw/uci_student_portuguese.csv",
+    "url": "https://archive.ics.uci.edu/dataset/320/student+performance",
+    "kind": "file",
+    "role": "entity",
+    "authority_class": "academic_or_open_repo",
+    "licence": "CC BY 4.0",
+    "last_updated": "2014-11-26T00:00:00Z",
+    "fixed_values": {
+      "subject": "portuguese"
+    },
+    "notes": "Cortez & Silva (2008), DOI 10.24432/C5TG7T. Second file of the same study (different subject)."
   }
 ]

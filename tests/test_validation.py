@@ -10,6 +10,8 @@ from dsagent.stages.integration.union import SourceTable
 from dsagent.stages.validation import build_contract, validate
 
 S = Settings(_env_file=None)
+# Tiny fixtures: lower the statistical row floor (default 200) so they can pass.
+S_SMALL = S.model_copy(update={"discovery": S.discovery.model_copy(update={"min_rows_floor": 1, "min_rows_per_feature": 0})})
 
 
 def F(name, dtype="float", unit=None, required=True, **kw):
@@ -110,7 +112,7 @@ def test_gate_too_many_exclusions():
 
 def test_clean_table_passes_and_report_fields():
     t = table(n_extra=6).filter(~pl.col("_row_ref").is_in(["a:1", "a:2", "a:3"]))
-    res = validate(t, SPEC, settings=S, duplication_rate=0.1)
+    res = validate(t, SPEC, settings=S_SMALL, duplication_rate=0.1)
     r = res.report
     assert r.status == "passed" and r.critical == []
     assert r.completeness["price"] == 1.0
@@ -127,7 +129,7 @@ def test_stage4_to_stage5_hand_off():
                         "BHK": ["2", "2", "3", "3"]})
     spec = SPEC.model_copy(update={"features": SPEC.features[:3], "min_rows": 2})
     integ = integrate(spec, [SourceTable(cand, raw)], settings=S)
-    res = validate(integ.table, spec, integ.report.dedupe.agreement, S)
+    res = validate(integ.table, spec, integ.report.dedupe.agreement, S_SMALL)
     assert res.excluded["_row_ref"].to_list() == ["s:1"]  # negative price from the raw file
     assert res.report.status == "passed"
 

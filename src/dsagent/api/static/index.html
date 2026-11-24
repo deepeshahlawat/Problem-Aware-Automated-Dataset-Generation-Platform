@@ -223,8 +223,15 @@ function render() { renderRail(); ({compose: viewCompose, spec: viewSpec, source
 
 /* ------------------------------------------------------------------ 1. compose */
 const EXAMPLES = [
-  {text: "I want to predict house prices in Delhi", title: "Delhi house prices", meta: "Real estate · regression · 1,259 listings"},
-  {text: "Predict the price of a laptop from its specifications", title: "Laptop prices", meta: "Consumer electronics · regression · 1,302 laptops"},
+  // Hazard suite: each dataset has a leak / duplicate / timing hazard documented by its owners.
+  {text: "I want to predict house prices in Delhi", title: "Delhi house prices", meta: "Real estate · regression · 1,259 listings", shows: "Blocks price-per-sq-ft, a ratio of the target", group: "hazard"},
+  {text: "Predict whether a bank client will subscribe to a term deposit after a marketing phone call", title: "Bank term deposits", meta: "Finance · classification · 45,211 clients", shows: "Blocks call duration, known only afterwards", group: "hazard"},
+  {text: "Predict the number of bikes rented per day in a city bike-sharing system", title: "Bike-share demand", meta: "Mobility · regression · 731 days", shows: "Catches casual + registered = total", group: "hazard"},
+  {text: "Predict whether a hotel booking will be cancelled, at the moment the booking is made", title: "Hotel cancellations", meta: "Hospitality · classification · 119,390 bookings", shows: "Blocks the status column that is the answer; drops 32k duplicates", group: "hazard"},
+  {text: "Predict a student's final grade for the school year, at the start of the school year", title: "Student final grade", meta: "Education · regression · 2 subject files", shows: "Blocks same-year term grades not yet known", group: "hazard"},
+  // Controls: no documented hazard; the system should match a naive pipeline here.
+  {text: "Predict the price of a laptop from its specifications", title: "Laptop prices", meta: "Electronics · regression · 2 files", shows: "Control: no leak; holds back an unknown currency", group: "control"},
+  {text: "Predict the quality score of a wine from its physicochemical lab measurements", title: "Wine quality", meta: "Food science · regression · red + white files", shows: "Control: no leak; removes 1,177 duplicates", group: "control"},
 ];
 function viewCompose() {
   const src = state.sources.map(s => `<li class="flex items-start justify-between gap-3 py-2.5 border-t border-zinc-100 dark:border-zinc-800 first:border-0">
@@ -241,9 +248,11 @@ function viewCompose() {
         <button id="btn-start" class="${BTN}" type="submit">Analyse problem ${icon("arrow")}</button>
       </div></form>`, "mt-6")}
     <div id="inline-error" class="hidden mt-3"></div>
-    <div class="mt-8 text-sm font-medium text-zinc-700 dark:text-zinc-300">Try an example</div>
-    <div class="grid sm:grid-cols-2 gap-3 mt-3">${EXAMPLES.map((e, i) => `<button data-ex="${i}" class="text-left rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 hover:border-accent-400 dark:hover:border-accent-600 hover:shadow-card transition">
-      <div class="font-medium">${e.title}</div><div class="text-xs text-zinc-500 mt-1">${e.meta}</div><div class="text-sm text-zinc-600 dark:text-zinc-400 mt-3">“${e.text}”</div></button>`).join("")}</div>
+    <div class="mt-8 flex items-baseline justify-between gap-3"><div class="text-sm font-medium text-zinc-700 dark:text-zinc-300">Try an example</div><div class="text-xs text-zinc-500">5 documented-hazard problems + 2 controls</div></div>
+    <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-3 mt-3">${EXAMPLES.map((e, i) => `<button data-ex="${i}" class="text-left rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 hover:border-accent-400 dark:hover:border-accent-600 hover:shadow-card transition flex flex-col">
+      <div class="font-medium">${e.title}</div><div class="text-xs text-zinc-500 mt-1">${e.meta}</div>
+      <div class="text-sm text-zinc-600 dark:text-zinc-400 mt-3 flex-1">“${e.text}”</div>
+      <div class="mt-3 text-xs font-medium ${e.group === "control" ? "text-zinc-500" : "text-accent-700 dark:text-accent-300"} flex items-center gap-1.5">${icon(e.group === "control" ? "info" : "shield", "w-3.5 h-3.5")}${e.shows}</div></button>`).join("")}</div>
     <div class="grid md:grid-cols-[1.4fr_1fr] gap-6 mt-10">
       <div><div class="text-sm font-medium text-zinc-700 dark:text-zinc-300">How it works</div>
         <ol class="mt-3 grid gap-3">${[
@@ -303,6 +312,10 @@ function viewSpec() {
       ["Region", s.region || "Any", s.region ? "Sources must match it" : "No geographic limit"],
       ["Recency", `${s.temporal.half_life_years}-year half-life`, `Older rows count less (${r.volatility || "default"} change)`],
     ].map(([k, v, sub]) => card(`<div class="p-4"><div class="text-xs text-zinc-500">${k}</div><div class="font-semibold mt-1 truncate" title="${esc(v)}">${esc(v)}</div><div class="text-xs text-zinc-500 mt-1 truncate">${esc(sub)}</div></div>`)).join("")}</div>
+    <div class="mt-3 flex flex-wrap items-center gap-3 text-sm text-zinc-600 dark:text-zinc-400">
+      <label for="min-rows">Rows wanted at least</label>
+      <input id="min-rows" type="number" min="1" step="1" value="${s.min_rows}" ${locked ? "disabled" : ""} class="w-28 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 py-1.5 num">
+      <span class="text-xs text-zinc-500">The analyst's suggestion. Falling short only warns; fewer than 200 rows (or 10 per feature) blocks delivery.</span></div>
     <div class="grid xl:grid-cols-[minmax(0,1fr)_300px] gap-6 mt-6">
       ${card(`<div class="px-5 pt-4 pb-2 flex items-center justify-between"><h2 class="font-semibold">Features</h2><span id="sel-count" class="text-sm text-zinc-500 num"></span></div><ul class="px-5 pb-2">${rows}</ul>`)}
       <div>${card(`<div class="p-4"><h2 class="font-semibold text-sm">Analyst notes</h2><ul class="mt-3 space-y-3">${notes.map(([ic, t]) => `<li class="flex gap-2 text-sm text-zinc-600 dark:text-zinc-400"><span class="text-zinc-400 mt-0.5">${icon(ic)}</span><span>${esc(t)}</span></li>`).join("") || '<li class="text-sm text-zinc-500">No notes.</li>'}</ul></div>`)}</div>
@@ -324,7 +337,8 @@ async function approveSpec() {
     if (Object.keys(o).length) overrides[f.name] = o;
   });
   const b = $("btn-spec"); b.disabled = true; b.innerHTML = `<span class="w-4 h-4 border-2 border-white/70 border-t-transparent rounded-full spin"></span> Matching sources…`;
-  try { state.job = await api(`/api/jobs/${state.job.id}/spec/approve`, {drop_features: drop, overrides}); go("sources"); }
+  const minRows = parseInt($("min-rows").value, 10) || null;
+  try { state.job = await api(`/api/jobs/${state.job.id}/spec/approve`, {drop_features: drop, overrides, min_rows: minRows}); go("sources"); }
   catch (e) { showInlineError(e.message); b.disabled = false; b.innerHTML = `Approve & find sources ${icon("arrow")}`; }
 }
 
@@ -371,6 +385,7 @@ function viewSources() {
       <p class="text-sm leading-relaxed">${verdict}</p></div>
       <div class="mt-4 h-2 rounded-full overflow-hidden flex bg-zinc-100 dark:bg-zinc-800" role="img" aria-label="Feature availability">${seg}</div>
       <div class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">${Object.keys(counts).map(k => `<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${{found: "bg-emerald-500", partial: "bg-amber-400", derivable: "bg-sky-400", not_found: "bg-zinc-300 dark:bg-zinc-600"}[k]}"></span>${STATUS[k][0]} <b class="num text-zinc-800 dark:text-zinc-200">${counts[k]}</b></span>`).join("")}</div></div>`)}</div>
+    ${(d.warnings || []).filter(w => w.includes("advisory")).map(w => `<div class="mt-4">${callout("info", "Fewer rows than suggested", esc(w.replace(/ \(advisory\)$/, "")) + ". This is a warning only; you can still build.")}</div>`).join("")}
     ${!d.deliverable ? `<div class="mt-4">${callout("bad", "Nothing will be fabricated", "No registered source provides what this problem needs. Register an open dataset in <span class=\"font-mono\">data/sources.json</span>, or try a problem the registered sources cover.", "alert")}</div>` : ""}
     <div class="grid xl:grid-cols-[minmax(0,1fr)_340px] gap-6 mt-6">
       ${card(`<div class="px-5 pt-4"><h2 class="font-semibold">Column availability</h2></div><div class="px-5 pb-3 overflow-x-auto scroll-thin"><table class="w-full text-sm"><thead><tr class="text-left text-xs text-zinc-500"><th class="py-2 pr-4 font-medium">Column</th><th class="py-2 pr-4 font-medium">Status</th><th class="py-2 pr-4 font-medium">Coverage</th><th class="py-2 font-medium hidden md:table-cell">From</th></tr></thead><tbody>${feasRows}</tbody></table></div>`)}
@@ -431,23 +446,39 @@ function humanCritical(c) {
   let m;
   if ((m = c.match(/^(\w+): (\d+)% of values \(unit ([^)]+)\) break 'in_range\(([-\d.]+), ([-\d.]+)\)'/))) {
     const share = +m[2] === 100 ? "every value falls" : `${m[2]}% of values fall`;
-    return `<b>${esc(label(m[1]))}</b>: ${share} outside the expected ${nfmt(+m[4])}–${nfmt(+m[5])} ${esc(m[3] === "unstated" ? "" : m[3])}. The source probably uses a different unit or currency. Confirm it before using this data.`;
+    return `<b>${esc(label(m[1]))}</b>: ${share} outside the expected ${nfmt(+m[4])}–${nfmt(+m[5])} ${esc(m[3] === "unstated" ? "" : m[3])}. The source probably uses a different unit or currency, or a special code (such as −1 for "none"). Confirm it before using this data.`;
   }
   if ((m = c.match(/^(\w+): (\d+)% of values break 'isin\(\[(.*)\]\)'/))) {
     const vals = m[3].split(",").map(s => s.trim().replace(/^'|'$/g, "")).slice(0, 4).join(", ");
     return `<b>${esc(label(m[1]))}</b>: ${m[2]}% of values aren't in the expected list (${esc(vals)}…). The data uses different category names.`;
   }
-  if ((m = c.match(/^only (\d+) valid rows, spec requires at least (\d+)/))) return `Only ${nfmt(+m[1])} valid rows; the spec asks for at least ${nfmt(+m[2])}.`;
+  if ((m = c.match(/^only (\d+) valid rows, spec requires at least (\d+)/))) return `Only ${nfmt(+m[1])} valid rows; at least ${nfmt(+m[2])} are needed.`;
+  if ((m = c.match(/^only (\d+) valid rows; the spec suggested at least (\d+)/))) return `${nfmt(+m[1])} valid rows; the analyst suggested ${nfmt(+m[2])} (advisory).`;
   return esc(c.replace(/^(\w+):/, (_, n) => label(n) + ":"));
 }
 function leakText(c) {
   const tgt = label(state.job.spec.target.name);
   let m;
   if (/^named as a transform/.test(c.reason)) return `Its name shows it is computed from ${tgt} (a rate or transform of it).`;
-  if ((m = c.reason.match(/^target ~ \S+ x\/÷ (\S+)/))) return `${tgt} can be reproduced almost exactly from this column and ${label(m[1])}.`;
+  if ((m = c.reason.match(/^target ~ \S+ (?:x\/÷|\+\/−) (\S+)/))) return `${tgt} can be reproduced almost exactly from this column and ${label(m[1])}.`;
   if (/^alone predicts the target/.test(c.reason)) return `On its own it predicts ${tgt} almost perfectly, which no genuine feature does.`;
   if ((m = c.reason.match(/^semantic: (target_derived|future_info) \((.*)\)$/))) return m[2];
   return c.reason;
+}
+function leakSentences(leaks) {
+  // Two columns that together reproduce the target are one finding, not two.
+  const out = [], done = new Set();
+  for (const c of leaks) {
+    const m = c.reason.match(/^target ~ (\S+) (x\/÷|\+\/−) (\S+)/);
+    if (m) {
+      const key = [m[1], m[3]].sort().join("|");
+      if (done.has(key)) continue;
+      done.add(key);
+      const op = m[2] === "+/−" ? "added together" : "multiplied or divided";
+      out.push(`${label(m[1])} and ${label(m[3])}, ${op}, reproduce ${label(state.job.spec.target.name)} almost exactly.`);
+    } else out.push(leakText(c));
+  }
+  return out;
 }
 function excludedReason(c) {
   if (c.tier === "leakage") return "Derived from the target: it would leak the answer";
@@ -524,7 +555,7 @@ function tabOverview({j, rel, kept, excl, leaks, metric, score}) {
   excl.forEach(c => { const r = excludedReason(c); (groups[r] = groups[r] || []).push(c); });
   const inflated = rel.holdout_scores.all_columns;
   const leak = leaks.length ? callout("bad", `Target leakage blocked: ${leaks.map(c => esc(label(c.column))).join(", ")}`,
-    `${leaks.map(c => esc(leakText(c))).join(" ")} ${inflated != null ? `Keeping it would have reported a misleading ${metric} of <b class="num">${inflated.toFixed(3)}</b> instead of the honest <b class="num">${score.toFixed(3)}</b>.` : ""}`, "shield") : rel.ai_review_missing
+    `${leakSentences(leaks).map(esc).join(" ")} ${inflated != null ? `Keeping it would have reported a misleading ${metric} of <b class="num">${inflated.toFixed(3)}</b> instead of the honest <b class="num">${score.toFixed(3)}</b>.` : ""}`, "shield") : rel.ai_review_missing
     ? callout("warn", "No leaks found by the rules", "The AI review didn't run, so leakage was checked by name and structure rules only.", "shield")
     : callout("ok", "No target leakage found", "None of the collected columns is computed from, or only known after, the value being predicted.", "shield");
   $("tab").innerHTML = `<div class="grid xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-6">
@@ -578,6 +609,7 @@ function tabQuality({j, q, ig, rel}) {
     ${card(`<div class="p-5"><h2 class="font-semibold">Completeness of delivered columns</h2><ul class="mt-3 space-y-2">${comp.map(([c, v]) => `<li class="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)_3rem] items-center gap-3"><span class="text-sm truncate">${esc(label(c))}</span><div class="h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden"><div class="h-full ${v > .9 ? "bg-emerald-500" : v > .5 ? "bg-amber-400" : "bg-rose-400"}" style="width:${v * 100}%"></div></div><span class="text-xs num text-right">${pct(v)}</span></li>`).join("")}</ul></div>`)}
     ${card(`<div class="p-5"><h2 class="font-semibold">Outliers (flagged, never deleted)</h2><p class="text-sm text-zinc-500 mt-1">Unusual but possibly real values, such as luxury properties.</p><div class="mt-3 flex flex-wrap gap-2">${outl.map(([k, n]) => pill(`${label(k)} · ${n}`, "warn")).join("") || '<span class="text-sm text-zinc-500">None</span>'}</div>
       <h3 class="font-medium text-sm mt-5">Soft check failures</h3><ul class="mt-2 space-y-1.5 text-sm">${soft.map(f => `<li class="flex justify-between gap-3"><span class="text-zinc-600 dark:text-zinc-400">${esc(label(f.column))}: ${esc(f.check.replace(/\(.*$/, ""))}</span><span class="num">${f.count}</span></li>`).join("") || '<li class="text-zinc-500">None</li>'}</ul></div>`)}
+    ${(q.warnings || []).length ? card(`<div class="p-5"><h2 class="font-semibold">Validation notes</h2><p class="text-sm text-zinc-500 mt-1">Reported, not blocking: the spec's guesses about these columns didn't match the data.</p><ul class="mt-3 space-y-2 text-sm text-zinc-600 dark:text-zinc-400">${q.warnings.map(w => `<li class="flex gap-2"><span class="text-amber-500 mt-0.5">${icon("info")}</span><span>${humanCritical(w)}</span></li>`).join("")}</ul></div>`) : ""}
     ${card(`<div class="p-5"><h2 class="font-semibold">Integration notes</h2><ul class="mt-3 space-y-2 text-sm text-zinc-600 dark:text-zinc-400 max-h-72 overflow-y-auto scroll-thin">${(ig.warnings || []).map(w => `<li class="flex gap-2"><span class="text-zinc-400 mt-0.5">${icon("info")}</span><span>${esc(humanWarning(w))}</span></li>`).join("") || "<li>None</li>"}</ul></div>`)}</div>`;
 }
 function tabSources({j, rel, metric}) {

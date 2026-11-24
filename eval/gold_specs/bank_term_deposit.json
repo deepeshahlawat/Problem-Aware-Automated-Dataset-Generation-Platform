@@ -1,0 +1,23 @@
+{
+  "id": "bank_term_deposit",
+  "problem": "Predict whether a bank client will subscribe to a term deposit after a marketing phone call",
+  "task_type": "classification",
+  "target": {"name": "subscribed", "aliases": ["y", "will_subscribe", "subscribed_term_deposit", "will_subscribe_to_term_deposit", "term_deposit_subscription", "subscription"]},
+  "features": [
+    {"name": "age", "aliases": ["client_age", "customer_age"]},
+    {"name": "job", "aliases": ["occupation", "job_type", "profession"]},
+    {"name": "marital_status", "aliases": ["marital"]},
+    {"name": "education", "aliases": ["education_level"]},
+    {"name": "has_credit_default", "aliases": ["default", "credit_default", "in_default"]},
+    {"name": "account_balance", "aliases": ["balance", "average_yearly_balance", "yearly_balance"]},
+    {"name": "has_housing_loan", "aliases": ["housing", "housing_loan"]},
+    {"name": "has_personal_loan", "aliases": ["loan", "personal_loan"]},
+    {"name": "contact_type", "aliases": ["contact", "contact_channel", "contact_communication_type"]},
+    {"name": "last_contact_month", "aliases": ["month", "contact_month"]},
+    {"name": "number_of_contacts_this_campaign", "aliases": ["campaign", "campaign_contacts", "nb_contacts_during_campaign", "contacts_this_campaign"]},
+    {"name": "days_since_previous_contact", "aliases": ["pdays", "days_since_last_contact"]},
+    {"name": "previous_contacts", "aliases": ["previous", "previous_campaign_contacts", "contacts_before_campaign"]},
+    {"name": "previous_campaign_outcome", "aliases": ["poutcome", "previous_outcome"]}
+  ],
+  "must_not_include": ["duration", "call_duration", "last_contact_duration", "client_id"]
+}

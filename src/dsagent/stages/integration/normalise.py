@@ -10,6 +10,7 @@ Unparseable values become null and are counted, never guessed.
 
 from __future__ import annotations
 
+import functools
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -126,8 +127,26 @@ def unit_hint_from_name(column: str) -> Optional[str]:
 _NUM = re.compile(r"[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?")
 
 
+_PLAIN = re.compile(r"[-+]?\d+(?:\.\d+)?")
+
+
 def parse_number(v: Any) -> tuple[Optional[float], Optional[str]]:
-    """Returns (value, unit-or-currency found in the text)."""
+    """Returns (value, unit-or-currency found in the text).
+    Plain numbers take a fast path; other strings are cached (values repeat a lot:
+    the 45k-row bank file has ~600k cells but few distinct strings)."""
+    if isinstance(v, str):
+        if _PLAIN.fullmatch(v):
+            return float(v), None
+        return _parse_str(v)
+    return _parse_number(v)
+
+
+@functools.lru_cache(maxsize=200_000)
+def _parse_str(v: str) -> tuple[Optional[float], Optional[str]]:
+    return _parse_number(v)
+
+
+def _parse_number(v: Any) -> tuple[Optional[float], Optional[str]]:
     if is_missing(v):
         return None, None
     if isinstance(v, bool):
@@ -175,6 +194,13 @@ _NUMERIC_WORDS = set(_MULT) | set(_CURRENCY_SYMBOLS) | set(_UNITS) | {
     "mhz", "mp", "mah", "w", "watt", "watts", "cc", "kmpl", "nos", "persons", "people"}
 
 
+_DATE_RE = re.compile(r"\d{4}-\d{1,2}-\d{1,2}([ T]\d{1,2}:\d{2}(:\d{2})?)?|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}")
+
+
+def looks_like_date(v: Any) -> bool:
+    return isinstance(v, str) and bool(_DATE_RE.fullmatch(v.strip()))
+
+
 def looks_numeric(v: Any) -> bool:
     """Stricter than parse_number, for deciding a column's type: '65 Lac', '₹ 7,000,000',
     '1,450 Sq. Ft.', '8GB' are numeric; 'Rohini Sector-25' is not (it merely contains a number)."""
@@ -182,6 +208,8 @@ def looks_numeric(v: Any) -> bool:
         return False
     if isinstance(v, (int, float)) and not isinstance(v, bool):
         return True
+    if looks_like_date(v):  # '2011-01-01' contains numbers but is a date, not 2011
+        return False
     x, _ = parse_number(v)
     if x is None:
         return False

@@ -32,12 +32,27 @@ class Catalog(Protocol):
     def find(self, spec: DatasetSpec) -> list[SourceDescriptor]: ...
 
 
-def read_csv_sample(path: Path, max_rows: int) -> tuple[list[str], list[dict], int]:
+def detect_separator(path: Path, declared: str | None = None) -> str:
+    """',' ';' tab or '|', from the manifest if declared, else sniffed from the header.
+    (UCI files such as Bank Marketing and Wine Quality use ';'.)"""
+    if declared:
+        return declared
+    with path.open(newline="", encoding="utf-8-sig", errors="replace") as fh:
+        head = fh.read(8192)
+    try:
+        return csv.Sniffer().sniff(head, delimiters=",;\t|").delimiter
+    except csv.Error:
+        first = head.splitlines()[0] if head else ""
+        return max(",;\t|", key=first.count)
+
+
+def read_csv_sample(path: Path, max_rows: int, separator: str | None = None) -> tuple[list[str], list[dict], int]:
     """Header, first `max_rows` rows, and total row count of a CSV file."""
+    sep = detect_separator(path, separator)
     for enc in ("utf-8-sig", "latin-1"):
         try:
             with path.open(newline="", encoding=enc) as fh:
-                reader = csv.DictReader(fh)
+                reader = csv.DictReader(fh, delimiter=sep)
                 columns = list(reader.fieldnames or [])
                 rows, total = [], 0
                 for row in reader:
@@ -77,7 +92,12 @@ class LocalManifestCatalog:
                     continue
                 e["local_path"] = str(p)
                 if p.suffix.lower() == ".csv":
-                    cols, rows, total = read_csv_sample(p, self.sample_rows)
+                    cols, rows, total = read_csv_sample(p, self.sample_rows, e.get("separator"))
+                    # Attributes constant over the whole file (wine colour, a city, a year)
+                    # become real columns, so they can be matched and modelled like any other.
+                    fixed = e.get("fixed_values") or {}
+                    cols = cols + [k for k in fixed if k not in cols]
+                    rows = [{**r, **fixed} for r in rows]
                     e.setdefault("columns", cols)
                     e["sample_rows"] = rows
                     e.setdefault("est_rows", total)

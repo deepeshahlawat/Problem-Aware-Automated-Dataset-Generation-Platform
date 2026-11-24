@@ -29,7 +29,7 @@ from dsagent.schemas.report import ColumnRelevance
 from dsagent.schemas.spec import DatasetSpec
 from dsagent.stages.relevance.leakage import LeakFinding, find_leakage
 from dsagent.stages.relevance.modeling import (
-    cat_indices, fit_encoder, fit_score, is_feature_column, split_holdout, target_array,
+    cat_indices, fit_encoder, fit_score, is_feature_column, split_holdout, take, target_array,
 )
 from dsagent.stages.relevance.selection import StrategyResult, _greedy, compare_strategies
 from dsagent.stages.relevance.semantic import assess
@@ -96,14 +96,21 @@ def run_relevance(
     if data.height < 30:
         raise ValueError(f"relevance analysis needs at least 30 rows with a target; got {data.height}")
     train, holdout = split_holdout(data, spec, rc.holdout_share, seed)
+    # Signals and strategy CV use at most `max_rows_signals` training rows (a random
+    # sample); the final holdout model is still fitted on the whole training split.
+    sig = train
+    if train.height > rc.max_rows_signals:
+        rng = np.random.default_rng(seed)
+        sig = take(train, np.sort(rng.choice(train.height, rc.max_rows_signals, replace=False)))
+        notes.append(f"relevance signals computed on a random {rc.max_rows_signals:,} of {train.height:,} training rows")
 
     candidates = [c for c in data.columns if is_feature_column(c) and c != t]
     enc = fit_encoder(train, candidates)
-    stats = statistical(train, spec, enc, settings)
-    leaks = find_leakage(train, spec, stats, enc.numeric, settings)
+    stats = statistical(sig, spec, enc, settings)
+    leaks = find_leakage(sig, spec, stats, enc.numeric, settings)
 
     sem, sem_notes = ({}, ["no LLM: semantic score neutral, single-feature leakage not semantically confirmed"]) \
-        if llm is None else assess(train, spec, candidates, llm)
+        if llm is None else assess(sig, spec, candidates, llm)
     notes += sem_notes
 
     # --- overrides -----------------------------------------------------------------
@@ -134,7 +141,7 @@ def run_relevance(
             override[c] = ("metadata", f"semantic: {a.reason}")
 
     usable = [c for c in candidates if c not in override]
-    model_based(train, spec, enc, stats, settings, usable)
+    model_based(sig, spec, enc, stats, settings, usable)
 
     cols_out: list[ColumnRelevance] = []
     for c in candidates:
@@ -165,14 +172,14 @@ def run_relevance(
     if not base:
         notes.append("no entity-source columns survived; strategies use context columns as base")
         base, groups = kept, {}
-    strategies = compare_strategies(train, spec, base, groups, settings) if kept else []
+    strategies = compare_strategies(sig, spec, base, groups, settings) if kept else []
     order = {"S-base": 0, "S-greedy": 1, "S-full": 2}  # ties -> simpler configuration
     best = min(strategies, key=lambda r: (-r.mean if np.isfinite(r.mean) else np.inf, order[r.strategy])) if strategies else None
     chosen = best.strategy if best else "S-base"
     if chosen == "S-full":
         chosen_groups = list(groups)
     elif chosen == "S-greedy":
-        chosen_groups = _greedy(train, spec, base, groups, settings)
+        chosen_groups = _greedy(sig, spec, base, groups, settings)
     else:
         chosen_groups = []
     selected = base + [c for g in chosen_groups for c in groups[g]]

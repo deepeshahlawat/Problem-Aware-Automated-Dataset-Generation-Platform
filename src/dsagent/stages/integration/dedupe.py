@@ -106,15 +106,15 @@ def dedupe(
     survivors = sorted(keep)
     lsh = MinHashLSH(threshold=cfg.near_dup_threshold, num_perm=cfg.minhash_perm)
     mh: dict[int, MinHash] = {}
-    for i in survivors:
-        toks = signature(rows[i], sig_cols, cfg.signature_round_sig)
-        if len(toks) < 2:
-            continue  # too little information to call anything a duplicate
-        m = MinHash(num_perm=cfg.minhash_perm)
-        for t in toks:
-            m.update(t.encode("utf-8"))
+    sigs = {i: signature(rows[i], sig_cols, cfg.signature_round_sig) for i in survivors}
+    usable = [i for i in survivors if len(sigs[i]) >= 2]  # too little information otherwise
+    # MinHash.bulk hashes all signatures in one vectorised pass (was ~20 s per 45k rows)
+    for i, m in zip(usable, MinHash.bulk([[t.encode("utf-8") for t in sigs[i]] for i in usable],
+                                         num_perm=cfg.minhash_perm)):
         mh[i] = m
-        lsh.insert(str(i), m)
+    with lsh.insertion_session() as session:
+        for i in usable:
+            session.insert(str(i), mh[i])
 
     seen: set[int] = set()
     for i in survivors:

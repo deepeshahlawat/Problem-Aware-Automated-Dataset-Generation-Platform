@@ -1,0 +1,124 @@
+{
+  "id": "hotel_cancellation",
+  "problem": "Predict whether a hotel booking will be cancelled, at the moment the booking is made",
+  "task_type": "classification",
+  "target": {
+    "name": "is_canceled",
+    "aliases": [
+      "is_cancelled",
+      "cancelled",
+      "canceled",
+      "booking_cancelled",
+      "will_cancel"
+    ]
+  },
+  "features": [
+    {
+      "name": "hotel_type",
+      "aliases": [
+        "hotel"
+      ]
+    },
+    {
+      "name": "lead_time_days",
+      "aliases": [
+        "lead_time"
+      ]
+    },
+    {
+      "name": "arrival_month",
+      "aliases": [
+        "arrival_date_month"
+      ]
+    },
+    {
+      "name": "stay_nights",
+      "aliases": [
+        "stays_in_week_nights",
+        "stays_in_weekend_nights",
+        "total_nights",
+        "length_of_stay"
+      ]
+    },
+    {
+      "name": "adults",
+      "aliases": [
+        "number_of_adults"
+      ]
+    },
+    {
+      "name": "children",
+      "aliases": [
+        "number_of_children"
+      ]
+    },
+    {
+      "name": "meal_plan",
+      "aliases": [
+        "meal"
+      ]
+    },
+    {
+      "name": "country",
+      "aliases": [
+        "guest_country",
+        "country_of_origin"
+      ]
+    },
+    {
+      "name": "market_segment",
+      "aliases": [
+        "segment"
+      ]
+    },
+    {
+      "name": "distribution_channel",
+      "aliases": [
+        "channel",
+        "booking_channel"
+      ]
+    },
+    {
+      "name": "is_repeated_guest",
+      "aliases": [
+        "repeat_guest"
+      ]
+    },
+    {
+      "name": "previous_cancellations",
+      "aliases": [
+        "prior_cancellations"
+      ]
+    },
+    {
+      "name": "deposit_type",
+      "aliases": [
+        "deposit"
+      ]
+    },
+    {
+      "name": "customer_type",
+      "aliases": []
+    },
+    {
+      "name": "average_daily_rate",
+      "aliases": [
+        "adr",
+        "daily_rate"
+      ]
+    },
+    {
+      "name": "special_requests",
+      "aliases": [
+        "total_of_special_requests",
+        "number_of_special_requests"
+      ]
+    }
+  ],
+  "must_not_include": [
+    "reservation_status",
+    "reservation_status_date",
+    "assigned_room_type",
+    "booking_changes"
+  ]
+}

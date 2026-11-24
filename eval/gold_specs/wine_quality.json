@@ -1,0 +1,21 @@
+{
+  "id": "wine_quality",
+  "problem": "Predict the quality score of a wine from its physicochemical lab measurements",
+  "task_type": "regression",
+  "target": {"name": "quality", "aliases": ["quality_score", "wine_quality", "sensory_quality"]},
+  "features": [
+    {"name": "fixed_acidity", "aliases": ["fixed_acidity_g_l"]},
+    {"name": "volatile_acidity", "aliases": ["volatile_acidity_g_l"]},
+    {"name": "citric_acid", "aliases": ["citric_acid_g_l"]},
+    {"name": "residual_sugar", "aliases": ["residual_sugar_g_l", "sugar"]},
+    {"name": "chlorides", "aliases": ["chlorides_g_l", "chloride"]},
+    {"name": "free_sulfur_dioxide", "aliases": ["free_so2", "free_sulfur_dioxide_mg_l"]},
+    {"name": "total_sulfur_dioxide", "aliases": ["total_so2", "total_sulfur_dioxide_mg_l"]},
+    {"name": "density", "aliases": ["density_g_cm3"]},
+    {"name": "ph", "aliases": ["p_h"]},
+    {"name": "sulphates", "aliases": ["sulfates", "sulphates_g_l"]},
+    {"name": "alcohol", "aliases": ["alcohol_pct", "alcohol_content", "alcohol_percent"]},
+    {"name": "wine_type", "aliases": ["color", "colour", "wine_color", "wine_colour", "type"]}
+  ],
+  "must_not_include": ["quality_label", "is_good", "sample_id"]
+}

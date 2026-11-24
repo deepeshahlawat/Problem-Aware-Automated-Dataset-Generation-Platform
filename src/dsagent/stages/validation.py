@@ -24,7 +24,7 @@ import pandera.polars as pa
 import polars as pl
 from pydantic import BaseModel, Field
 
-from dsagent.config import Settings, get_settings
+from dsagent.config import Settings, get_settings, hard_min_rows
 from dsagent.schemas.spec import DatasetSpec, Feature
 from dsagent.stages.integration.normalise import normalise_category
 from dsagent.text import norm
@@ -62,6 +62,7 @@ class CheckFailure(BaseModel):
 class QualityReport(BaseModel):
     status: Literal["passed", "needs_review"]
     critical: list[str]
+    warnings: list[str] = []  # reported, not blocking (e.g. a feature's guessed vocabulary)
     rows_in: int
     rows_valid: int
     rows_excluded: int
@@ -171,6 +172,7 @@ def validate(
     agreement = agreement or {}
     rules = build_contract(spec, settings)
     critical: list[str] = []
+    soft_warnings: list[str] = []
 
     # --- column-level (critical) ------------------------------------------------------
     n = table.height
@@ -210,7 +212,7 @@ def validate(
             if share > v.rule_mismatch_share:
                 unit = next((f.unit for f in [spec.target, *spec.features] if f.name == col), None)
                 kind = "values" if chk.startswith("isin") else f"values (unit {unit or 'unstated'})"
-                mismatches.append(
+                (mismatches if col == spec.target.name else soft_warnings).append(
                     f"{col}: {share:.0%} of {kind} break '{chk}': the spec's expectation probably "
                     f"doesn't match this data (unit/currency/vocabulary); confirm before use")
                 continue
@@ -268,8 +270,11 @@ def validate(
     excluded = annotated.filter(is_bad)
     valid = annotated.filter(~is_bad).drop("_exclusion_reason")
 
-    if valid.height < spec.min_rows:
-        critical.append(f"only {valid.height} valid rows, spec requires at least {spec.min_rows}")
+    floor = hard_min_rows(len(spec.features), settings)
+    if valid.height < floor:
+        critical.append(f"only {valid.height} valid rows, spec requires at least {floor}")
+    elif valid.height < spec.min_rows:
+        soft_warnings.append(f"only {valid.height} valid rows; the spec suggested at least {spec.min_rows} (advisory)")
     if n and excluded.height / n > v.max_excluded_share:
         critical.append(f"{excluded.height}/{n} rows excluded by hard checks (> {v.max_excluded_share:.0%})")
 
@@ -277,6 +282,7 @@ def validate(
     report = QualityReport(
         status="needs_review" if critical else "passed",
         critical=critical,
+        warnings=soft_warnings,
         rows_in=n,
         rows_valid=valid.height,
         rows_excluded=excluded.height,

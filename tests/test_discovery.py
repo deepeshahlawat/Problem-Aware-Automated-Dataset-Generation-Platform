@@ -21,6 +21,8 @@ from dsagent.trust.source_trust import SourceNotPermitted, licence_is_open, trus
 
 NOW = datetime(2026, 11, 14, tzinfo=timezone.utc)
 S = Settings(_env_file=None)
+# Tiny fixtures: lower the statistical row floor (default 200) so they can pass.
+S_SMALL = S.model_copy(update={"discovery": S.discovery.model_copy(update={"min_rows_floor": 1, "min_rows_per_feature": 0})})
 
 
 def F(name, dtype="float", required=True):
@@ -198,7 +200,7 @@ def test_huggingface_catalog_describes_hits_and_counts_pages():
 def test_discovery_end_to_end(workspace):
     llm, _ = llm_with([ColumnMatch(feature="bedrooms", column="BHK", reason="BHK")])
     catalogs = [LocalManifestCatalog(workspace / "sources.json"), CuratedContextCatalog(S.context_registry_path)]
-    res = discover_sources(delhi_spec(), catalogs, llm, S, now=NOW)
+    res = discover_sources(delhi_spec(), catalogs, llm, S_SMALL, now=NOW)
 
     assert res.selected[0] == "local_delhi"
     assert ("local_mumbai", "region mismatch (wanted Delhi)") in res.rejected
@@ -256,3 +258,12 @@ def test_too_few_rows_blocks(workspace):
     res = discover_sources(delhi_spec(min_rows=1000), [LocalManifestCatalog(workspace / "sources.json")],
                            None, S, now=NOW)
     assert any("rows" in b for b in res.blocking)
+
+
+def test_spec_min_rows_is_advisory_above_the_statistical_floor(workspace):
+    # 3 rows: below the floor (200) -> blocked; with a tiny floor, the spec's 1000 only warns
+    res = discover_sources(delhi_spec(min_rows=1000), [LocalManifestCatalog(workspace / "sources.json")], None, S, now=NOW)
+    assert any("at least 200" in b for b in res.blocking)
+    res = discover_sources(delhi_spec(min_rows=1000), [LocalManifestCatalog(workspace / "sources.json")], None, S_SMALL, now=NOW)
+    assert not any("rows" in b for b in res.blocking)
+    assert any("advisory" in w for w in res.warnings)

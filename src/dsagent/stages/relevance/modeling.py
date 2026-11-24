@@ -16,6 +16,11 @@ import polars as pl
 from dsagent.schemas.spec import DatasetSpec
 
 
+def take(df: pl.DataFrame, idx) -> pl.DataFrame:
+    """Rows by integer position (fast vectorised gather; df[list] is slow on large frames)."""
+    return df.select(pl.all().gather(pl.Series(np.asarray(idx, dtype=np.int64))))
+
+
 def is_feature_column(c: str) -> bool:
     return not c.startswith("_") and not c.endswith("__imputed")
 
@@ -109,7 +114,7 @@ def split_holdout(df: pl.DataFrame, spec: DatasetSpec, share: float, seed: int) 
         if min(y.count(c) for c in set(y)) >= 2:
             strat = y
     tr, te = train_test_split(idx, test_size=share, random_state=seed, stratify=strat)
-    return df[sorted(tr)], df[sorted(te)]
+    return take(df, np.sort(tr)), take(df, np.sort(te))
 
 
 def kfold(spec: DatasetSpec, y: np.ndarray, k: int, seed: int):

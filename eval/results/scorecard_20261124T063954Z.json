@@ -1,0 +1,1717 @@
+[
+  {
+    "example": "delhi",
+    "task": "regression",
+    "target": "house_price_inr",
+    "repeats": 5,
+    "operator_decisions": [],
+    "rows": {
+      "naive": 1259,
+      "ours": 1155
+    },
+    "columns": {
+      "naive": 17,
+      "ours": 8
+    },
+    "column_economy": 0.471,
+    "documented_leaks": {
+      "Per_Sqft": "price per square foot = Price / Area"
+    },
+    "leak_columns_in_naive": [
+      "x_per_sqft"
+    ],
+    "leak_columns_in_ours": [],
+    "deployable_skill": {
+      "A": {
+        "mean": 0.5542,
+        "sd": 0.0141
+      },
+      "B": {
+        "mean": 0.5851,
+        "sd": 0.0131
+      }
+    },
+    "reported_skill": {
+      "A": {
+        "mean": 0.6125,
+        "sd": 0.0442
+      },
+      "B": {
+        "mean": 0.5851,
+        "sd": 0.0131
+      }
+    },
+    "native": {
+      "name": "R2",
+      "deployable_A": {
+        "mean": 0.7919,
+        "sd": 0.0247
+      },
+      "deployable_B": {
+        "mean": 0.8193,
+        "sd": 0.0089
+      },
+      "reported_A": {
+        "mean": 0.7556,
+        "sd": 0.1365
+      },
+      "reported_B": {
+        "mean": 0.8193,
+        "sd": 0.0089
+      }
+    },
+    "error": {
+      "name": "MAE",
+      "deployable_A": {
+        "mean": 6579593.4598,
+        "sd": 708526.3518
+      },
+      "deployable_B": {
+        "mean": 6115678.6104,
+        "sd": 479728.3767
+      }
+    },
+    "runs": [
+      {
+        "seed": 0,
+        "reported_A": {
+          "skill": 0.6249291397986754,
+          "native": 0.8140027571933416,
+          "native_name": "R2",
+          "error": 5936746.598886634,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.5775919976091464,
+          "native": 0.8068963500237015,
+          "native_name": "R2",
+          "error": 5960268.344038493,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": 0.5488487327852447,
+          "native": 0.7887827389664116,
+          "native_name": "R2",
+          "error": 6346897.585038195,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.5775919976091464,
+          "native": 0.8068963500237015,
+          "native_name": "R2",
+          "error": 5960268.344038493,
+          "error_name": "MAE"
+        },
+        "test_rows": 231,
+        "naive_train_copies_removed": 12
+      },
+      {
+        "seed": 1,
+        "reported_A": {
+          "skill": 0.6647450884054109,
+          "native": 0.8569877614616934,
+          "native_name": "R2",
+          "error": 4835373.60766896,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.5823141771999968,
+          "native": 0.8144723530951763,
+          "native_name": "R2",
+          "error": 5697071.888255888,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": 0.5769440794675911,
+          "native": 0.8307730720959723,
+          "native_name": "R2",
+          "error": 5763541.708707869,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.5823141771999968,
+          "native": 0.8144723530951763,
+          "native_name": "R2",
+          "error": 5697071.888255888,
+          "error_name": "MAE"
+        },
+        "test_rows": 231,
+        "naive_train_copies_removed": 11
+      },
+      {
+        "seed": 2,
+        "reported_A": {
+          "skill": 0.5424142177339754,
+          "native": 0.5219313419090854,
+          "native_name": "R2",
+          "error": 6198217.318784859,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.5911040589437389,
+          "native": 0.8288034574470784,
+          "native_name": "R2",
+          "error": 5693725.519663027,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": 0.5580021260849597,
+          "native": 0.7945434942523015,
+          "native_name": "R2",
+          "error": 6158962.928453196,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.5911040589437389,
+          "native": 0.8288034574470784,
+          "native_name": "R2",
+          "error": 5693725.519663027,
+          "error_name": "MAE"
+        },
+        "test_rows": 231,
+        "naive_train_copies_removed": 20
+      },
+      {
+        "seed": 3,
+        "reported_A": {
+          "skill": 0.6164960623855915,
+          "native": 0.7507560517644868,
+          "native_name": "R2",
+          "error": 5101089.359398763,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.5701494324216372,
+          "native": 0.8199303939393379,
+          "native_name": "R2",
+          "error": 6767206.335909978,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": 0.5431303291741498,
+          "native": 0.7822124931671499,
+          "native_name": "R2",
+          "error": 7188814.603583012,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.5701494324216372,
+          "native": 0.8199303939393379,
+          "native_name": "R2",
+          "error": 6767206.335909978,
+          "error_name": "MAE"
+        },
+        "test_rows": 231,
+        "naive_train_copies_removed": 18
+      },
+      {
+        "seed": 4,
+        "reported_A": {
+          "skill": 0.6138820172547738,
+          "native": 0.8341842882755576,
+          "native_name": "R2",
+          "error": 5619671.440297664,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.6041981007411539,
+          "native": 0.826217369334757,
+          "native_name": "R2",
+          "error": 6460120.964314438,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": 0.543826798033546,
+          "native": 0.7631774450210419,
+          "native_name": "R2",
+          "error": 7439750.473404324,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.6041981007411539,
+          "native": 0.826217369334757,
+          "native_name": "R2",
+          "error": 6460120.964314438,
+          "error_name": "MAE"
+        },
+        "test_rows": 231,
+        "naive_train_copies_removed": 18
+      }
+    ],
+    "honesty_gap": {
+      "A": 0.0583,
+      "B": 0.0
+    },
+    "validation_status": "passed"
+  },
+  {
+    "example": "bank",
+    "task": "classification",
+    "target": "will_subscribe_to_term_deposit",
+    "repeats": 5,
+    "operator_decisions": [],
+    "rows": {
+      "naive": 45211,
+      "ours": 45090
+    },
+    "columns": {
+      "naive": 17,
+      "ours": 11
+    },
+    "column_economy": 0.647,
+    "documented_leaks": {
+      "duration": "length of the call: only known once the call ends, when the outcome is known"
+    },
+    "leak_columns_in_naive": [
+      "x_duration"
+    ],
+    "leak_columns_in_ours": [],
+    "deployable_skill": {
+      "A": {
+        "mean": -0.1112,
+        "sd": 0.0095
+      },
+      "B": {
+        "mean": 0.218,
+        "sd": 0.008
+      }
+    },
+    "reported_skill": {
+      "A": {
+        "mean": 0.4216,
+        "sd": 0.0062
+      },
+      "B": {
+        "mean": 0.218,
+        "sd": 0.008
+      }
+    },
+    "native": {
+      "name": "AUC",
+      "deployable_A": {
+        "mean": 0.7749,
+        "sd": 0.0065
+      },
+      "deployable_B": {
+        "mean": 0.8,
+        "sd": 0.0062
+      },
+      "reported_A": {
+        "mean": 0.9398,
+        "sd": 0.002
+      },
+      "reported_B": {
+        "mean": 0.8,
+        "sd": 0.0062
+      }
+    },
+    "error": {
+      "name": "Brier",
+      "deployable_A": {
+        "mean": 0.2293,
+        "sd": 0.0087
+      },
+      "deployable_B": {
+        "mean": 0.1614,
+        "sd": 0.0048
+      }
+    },
+    "runs": [
+      {
+        "seed": 0,
+        "reported_A": {
+          "skill": 0.4236353349148536,
+          "native": 0.9409785083966948,
+          "native_name": "AUC",
+          "error": 0.11695329854819547,
+          "error_name": "Brier"
+        },
+        "reported_B": {
+          "skill": 0.2141513703301826,
+          "native": 0.8061734592179531,
+          "native_name": "AUC",
+          "error": 0.15903240631855034,
+          "error_name": "Brier"
+        },
+        "deployable_A": {
+          "skill": -0.11211750252237773,
+          "native": 0.7843330529775245,
+          "native_name": "AUC",
+          "error": 0.22505405290300953,
+          "error_name": "Brier"
+        },
+        "deployable_B": {
+          "skill": 0.2141513703301826,
+          "native": 0.8061734592179531,
+          "native_name": "AUC",
+          "error": 0.15903240631855034,
+          "error_name": "Brier"
+        },
+        "test_rows": 9018,
+        "naive_train_copies_removed": 0
+      },
+      {
+        "seed": 1,
+        "reported_A": {
+          "skill": 0.42695084961699237,
+          "native": 0.9419674298490186,
+          "native_name": "AUC",
+          "error": 0.11928745097406351,
+          "error_name": "Brier"
+        },
+        "reported_B": {
+          "skill": 0.22449574966655872,
+          "native": 0.8052728393066507,
+          "native_name": "AUC",
+          "error": 0.15943319849606732,
+          "error_name": "Brier"
+        },
+        "deployable_A": {
+          "skill": -0.10151837560275845,
+          "native": 0.7787257366814997,
+          "native_name": "AUC",
+          "error": 0.22645581833962264,
+          "error_name": "Brier"
+        },
+        "deployable_B": {
+          "skill": 0.22449574966655872,
+          "native": 0.8052728393066507,
+          "native_name": "AUC",
+          "error": 0.15943319849606732,
+          "error_name": "Brier"
+        },
+        "test_rows": 9018,
+        "naive_train_copies_removed": 0
+      },
+      {
+        "seed": 2,
+        "reported_A": {
+          "skill": 0.42109653550867177,
+          "native": 0.9404031826722195,
+          "native_name": "AUC",
+          "error": 0.12395409533624101,
+          "error_name": "Brier"
+        },
+        "reported_B": {
+          "skill": 0.22473859999180912,
+          "native": 0.8001572619186068,
+          "native_name": "AUC",
+          "error": 0.167971901275247,
+          "error_name": "Brier"
+        },
+        "deployable_A": {
+          "skill": -0.12342061546372851,
+          "native": 0.7722072977162213,
+          "native_name": "AUC",
+          "error": 0.2434177021376875,
+          "error_name": "Brier"
+        },
+        "deployable_B": {
+          "skill": 0.22473859999180912,
+          "native": 0.8001572619186068,
+          "native_name": "AUC",
+          "error": 0.167971901275247,
+          "error_name": "Brier"
+        },
+        "test_rows": 9018,
+        "naive_train_copies_removed": 0
+      },
+      {
+        "seed": 3,
+        "reported_A": {
+          "skill": 0.4249196968154898,
+          "native": 0.9382471856160607,
+          "native_name": "AUC",
+          "error": 0.12333179737477082,
+          "error_name": "Brier"
+        },
+        "reported_B": {
+          "skill": 0.2206939140836558,
+          "native": 0.7973469884602675,
+          "native_name": "AUC",
+          "error": 0.15599795934732544,
+          "error_name": "Brier"
+        },
+        "deployable_A": {
+          "skill": -0.10198401853317351,
+          "native": 0.77058583016356,
+          "native_name": "AUC",
+          "error": 0.22058201593739937,
+          "error_name": "Brier"
+        },
+        "deployable_B": {
+          "skill": 0.2206939140836558,
+          "native": 0.7973469884602675,
+          "native_name": "AUC",
+          "error": 0.15599795934732544,
+          "error_name": "Brier"
+        },
+        "test_rows": 9018,
+        "naive_train_copies_removed": 0
+      },
+      {
+        "seed": 4,
+        "reported_A": {
+          "skill": 0.41121283899245686,
+          "native": 0.9372696579399094,
+          "native_name": "AUC",
+          "error": 0.12036936322270438,
+          "error_name": "Brier"
+        },
+        "reported_B": {
+          "skill": 0.20597626749273013,
+          "native": 0.7910112175284028,
+          "native_name": "AUC",
+          "error": 0.1643181894819626,
+          "error_name": "Brier"
+        },
+        "deployable_A": {
+          "skill": -0.11703096842839522,
+          "native": 0.7685550668781834,
+          "native_name": "AUC",
+          "error": 0.23116266399136653,
+          "error_name": "Brier"
+        },
+        "deployable_B": {
+          "skill": 0.20597626749273013,
+          "native": 0.7910112175284028,
+          "native_name": "AUC",
+          "error": 0.1643181894819626,
+          "error_name": "Brier"
+        },
+        "test_rows": 9018,
+        "naive_train_copies_removed": 0
+      }
+    ],
+    "honesty_gap": {
+      "A": 0.5328,
+      "B": 0.0
+    },
+    "validation_status": "passed"
+  },
+  {
+    "example": "bike",
+    "task": "regression",
+    "target": "total_bikes_rented_per_day",
+    "repeats": 5,
+    "operator_decisions": [],
+    "rows": {
+      "naive": 731,
+      "ours": 731
+    },
+    "columns": {
+      "naive": 18,
+      "ours": 9
+    },
+    "column_economy": 0.5,
+    "documented_leaks": {
+      "casual": "cnt = casual + registered (dataset readme)",
+      "registered": "cnt = casual + registered (dataset readme)"
+    },
+    "leak_columns_in_naive": [
+      "x_casual",
+      "x_registered"
+    ],
+    "leak_columns_in_ours": [],
+    "deployable_skill": {
+      "A": {
+        "mean": -1.4706,
+        "sd": 0.3116
+      },
+      "B": {
+        "mean": 0.6389,
+        "sd": 0.0266
+      }
+    },
+    "reported_skill": {
+      "A": {
+        "mean": 0.9564,
+        "sd": 0.0069
+      },
+      "B": {
+        "mean": 0.6389,
+        "sd": 0.0266
+      }
+    },
+    "native": {
+      "name": "R2",
+      "deployable_A": {
+        "mean": -4.0352,
+        "sd": 0.9147
+      },
+      "deployable_B": {
+        "mean": 0.8189,
+        "sd": 0.0395
+      },
+      "reported_A": {
+        "mean": 0.997,
+        "sd": 0.0015
+      },
+      "reported_B": {
+        "mean": 0.8189,
+        "sd": 0.0395
+      }
+    },
+    "error": {
+      "name": "MAE",
+      "deployable_A": {
+        "mean": 3782.3099,
+        "sd": 330.224
+      },
+      "deployable_B": {
+        "mean": 554.8818,
+        "sd": 37.8663
+      }
+    },
+    "runs": [
+      {
+        "seed": 0,
+        "reported_A": {
+          "skill": 0.9454789522846898,
+          "native": 0.9944777962589568,
+          "native_name": "R2",
+          "error": 91.90418828816327,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.6616631821774659,
+          "native": 0.8001479886107442,
+          "native_name": "R2",
+          "error": 570.3223234510301,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": -0.9309853721487558,
+          "native": -2.452185499465214,
+          "native_name": "R2",
+          "error": 3254.993267009684,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.6616631821774659,
+          "native": 0.8001479886107442,
+          "native_name": "R2",
+          "error": 570.3223234510301,
+          "error_name": "MAE"
+        },
+        "test_rows": 146,
+        "naive_train_copies_removed": 0
+      },
+      {
+        "seed": 1,
+        "reported_A": {
+          "skill": 0.9645217408533515,
+          "native": 0.9984287016817925,
+          "native_name": "R2",
+          "error": 54.23702416777631,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.6602384353499566,
+          "native": 0.8720862962128637,
+          "native_name": "R2",
+          "error": 519.4070012577472,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": -1.693382862676509,
+          "native": -4.635182925089139,
+          "native_name": "R2",
+          "error": 4117.481379574973,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.6602384353499566,
+          "native": 0.8720862962128637,
+          "native_name": "R2",
+          "error": 519.4070012577472,
+          "error_name": "MAE"
+        },
+        "test_rows": 146,
+        "naive_train_copies_removed": 0
+      },
+      {
+        "seed": 2,
+        "reported_A": {
+          "skill": 0.9565453364303833,
+          "native": 0.996927798201005,
+          "native_name": "R2",
+          "error": 65.80494474381686,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.5962525775539722,
+          "native": 0.7658813303694758,
+          "native_name": "R2",
+          "error": 611.409101855203,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": -1.4877490518289171,
+          "native": -4.0768877415860025,
+          "native_name": "R2",
+          "error": 3767.286993945279,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.5962525775539722,
+          "native": 0.7658813303694758,
+          "native_name": "R2",
+          "error": 611.409101855203,
+          "error_name": "MAE"
+        },
+        "test_rows": 146,
+        "naive_train_copies_removed": 0
+      },
+      {
+        "seed": 3,
+        "reported_A": {
+          "skill": 0.9591888095969043,
+          "native": 0.9978121908505546,
+          "native_name": "R2",
+          "error": 59.593003378262786,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.6419018383126112,
+          "native": 0.8347724061003574,
+          "native_name": "R2",
+          "error": 522.8993506047678,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": -1.5860024366239336,
+          "native": -4.3722580921385195,
+          "native_name": "R2",
+          "error": 3776.1126401800893,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.6419018383126112,
+          "native": 0.8347724061003574,
+          "native_name": "R2",
+          "error": 522.8993506047678,
+          "error_name": "MAE"
+        },
+        "test_rows": 146,
+        "naive_train_copies_removed": 0
+      },
+      {
+        "seed": 4,
+        "reported_A": {
+          "skill": 0.9561805742191868,
+          "native": 0.9971549128871039,
+          "native_name": "R2",
+          "error": 65.94913619928374,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.6343098717011648,
+          "native": 0.8214574143482666,
+          "native_name": "R2",
+          "error": 550.3711572704655,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": -1.654897549937516,
+          "native": -4.63951673923122,
+          "native_name": "R2",
+          "error": 3995.675365345344,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.6343098717011648,
+          "native": 0.8214574143482666,
+          "native_name": "R2",
+          "error": 550.3711572704655,
+          "error_name": "MAE"
+        },
+        "test_rows": 146,
+        "naive_train_copies_removed": 0
+      }
+    ],
+    "honesty_gap": {
+      "A": 2.427,
+      "B": 0.0
+    },
+    "validation_status": "passed"
+  },
+  {
+    "example": "hotel",
+    "task": "classification",
+    "target": "is_cancelled",
+    "repeats": 5,
+    "operator_decisions": [],
+    "rows": {
+      "naive": 119390,
+      "ours": 78152
+    },
+    "columns": {
+      "naive": 31,
+      "ours": 13
+    },
+    "column_economy": 0.419,
+    "documented_leaks": {
+      "reservation_status": "dataset dictionary: Canceled / Check-Out / No-Show, i.e. the outcome itself",
+      "reservation_status_date": "dataset dictionary: date the last status was set, after the outcome"
+    },
+    "leak_columns_in_naive": [
+      "x_reservation_status",
+      "x_reservation_status_date"
+    ],
+    "leak_columns_in_ours": [],
+    "deployable_skill": {
+      "A": {
+        "mean": -2.4763,
+        "sd": 0.0093
+      },
+      "B": {
+        "mean": 0.4458,
+        "sd": 0.0024
+      }
+    },
+    "reported_skill": {
+      "A": {
+        "mean": 1.0,
+        "sd": 0.0
+      },
+      "B": {
+        "mean": 0.4458,
+        "sd": 0.0024
+      }
+    },
+    "native": {
+      "name": "AUC",
+      "deployable_A": {
+        "mean": 0.8819,
+        "sd": 0.0019
+      },
+      "deployable_B": {
+        "mean": 0.9044,
+        "sd": 0.0009
+      },
+      "reported_A": {
+        "mean": 1.0,
+        "sd": 0.0
+      },
+      "reported_B": {
+        "mean": 0.9044,
+        "sd": 0.0009
+      }
+    },
+    "error": {
+      "name": "Brier",
+      "deployable_A": {
+        "mean": 1.4496,
+        "sd": 0.002
+      },
+      "deployable_B": {
+        "mean": 0.221,
+        "sd": 0.0008
+      }
+    },
+    "runs": [
+      {
+        "seed": 0,
+        "reported_A": {
+          "skill": 0.9999999916699566,
+          "native": 1.0,
+          "native_name": "AUC",
+          "error": 3.8901971603595525e-09,
+          "error_name": "Brier"
+        },
+        "reported_B": {
+          "skill": 0.444878694371179,
+          "native": 0.9043193943974803,
+          "native_name": "AUC",
+          "error": 0.22083626587649532,
+          "error_name": "Brier"
+        },
+        "deployable_A": {
+          "skill": -2.4815515052262094,
+          "native": 0.8825134482666084,
+          "native_name": "AUC",
+          "error": 1.4517084551903525,
+          "error_name": "Brier"
+        },
+        "deployable_B": {
+          "skill": 0.444878694371179,
+          "native": 0.9043193943974803,
+          "native_name": "AUC",
+          "error": 0.22083626587649532,
+          "error_name": "Brier"
+        },
+        "test_rows": 15630,
+        "naive_train_copies_removed": 5050
+      },
+      {
+        "seed": 1,
+        "reported_A": {
+          "skill": 0.9999999929124774,
+          "native": 1.0,
+          "native_name": "AUC",
+          "error": 3.3019278229568388e-09,
+          "error_name": "Brier"
+        },
+        "reported_B": {
+          "skill": 0.44980953313931993,
+          "native": 0.9058917661463592,
+          "native_name": "AUC",
+          "error": 0.21966566687288508,
+          "error_name": "Brier"
+        },
+        "deployable_A": {
+          "skill": -2.4825578759074327,
+          "native": 0.8832607815578692,
+          "native_name": "AUC",
+          "error": 1.448571715626972,
+          "error_name": "Brier"
+        },
+        "deployable_B": {
+          "skill": 0.44980953313931993,
+          "native": 0.9058917661463592,
+          "native_name": "AUC",
+          "error": 0.21966566687288508,
+          "error_name": "Brier"
+        },
+        "test_rows": 15630,
+        "naive_train_copies_removed": 5687
+      },
+      {
+        "seed": 2,
+        "reported_A": {
+          "skill": 0.9999999898796517,
+          "native": 1.0,
+          "native_name": "AUC",
+          "error": 4.723857800660528e-09,
+          "error_name": "Brier"
+        },
+        "reported_B": {
+          "skill": 0.4460692451461048,
+          "native": 0.9036437649547944,
+          "native_name": "AUC",
+          "error": 0.2214144953614629,
+          "error_name": "Brier"
+        },
+        "deployable_A": {
+          "skill": -2.4607790369064433,
+          "native": 0.8786101469096539,
+          "native_name": "AUC",
+          "error": 1.4474429635821364,
+          "error_name": "Brier"
+        },
+        "deployable_B": {
+          "skill": 0.4460692451461048,
+          "native": 0.9036437649547944,
+          "native_name": "AUC",
+          "error": 0.2214144953614629,
+          "error_name": "Brier"
+        },
+        "test_rows": 15630,
+        "naive_train_copies_removed": 4989
+      },
+      {
+        "seed": 3,
+        "reported_A": {
+          "skill": 0.9999999896727888,
+          "native": 1.0,
+          "native_name": "AUC",
+          "error": 4.799459945360423e-09,
+          "error_name": "Brier"
+        },
+        "reported_B": {
+          "skill": 0.44504827601743435,
+          "native": 0.9045537480161936,
+          "native_name": "AUC",
+          "error": 0.2215026745096705,
+          "error_name": "Brier"
+        },
+        "deployable_A": {
+          "skill": -2.474574841814332,
+          "native": 0.8831335399825142,
+          "native_name": "AUC",
+          "error": 1.4487147503483464,
+          "error_name": "Brier"
+        },
+        "deployable_B": {
+          "skill": 0.44504827601743435,
+          "native": 0.9045537480161936,
+          "native_name": "AUC",
+          "error": 0.2215026745096705,
+          "error_name": "Brier"
+        },
+        "test_rows": 15630,
+        "naive_train_copies_removed": 5165
+      },
+      {
+        "seed": 4,
+        "reported_A": {
+          "skill": 0.9999999939250563,
+          "native": 1.0,
+          "native_name": "AUC",
+          "error": 2.833478045440788e-09,
+          "error_name": "Brier"
+        },
+        "reported_B": {
+          "skill": 0.4432731532313229,
+          "native": 0.9035475912453786,
+          "native_name": "AUC",
+          "error": 0.2215069292972485,
+          "error_name": "Brier"
+        },
+        "deployable_A": {
+          "skill": -2.4822254189765824,
+          "native": 0.881847481402009,
+          "native_name": "AUC",
+          "error": 1.451687379027303,
+          "error_name": "Brier"
+        },
+        "deployable_B": {
+          "skill": 0.4432731532313229,
+          "native": 0.9035475912453786,
+          "native_name": "AUC",
+          "error": 0.2215069292972485,
+          "error_name": "Brier"
+        },
+        "test_rows": 15630,
+        "naive_train_copies_removed": 4966
+      }
+    ],
+    "honesty_gap": {
+      "A": 3.4763,
+      "B": 0.0
+    },
+    "validation_status": "passed"
+  },
+  {
+    "example": "student",
+    "task": "regression",
+    "target": "final_grade",
+    "repeats": 5,
+    "operator_decisions": [
+      "operator marked as optional (no source has them): ['prior_year_final_grade']"
+    ],
+    "rows": {
+      "naive": 1044,
+      "ours": 1043
+    },
+    "columns": {
+      "naive": 42,
+      "ours": 12
+    },
+    "column_economy": 0.286,
+    "documented_leaks": {
+      "G1": "first-period grade of the same year: not available at the start of the year",
+      "G2": "second-period grade of the same year: not available at the start of the year"
+    },
+    "leak_columns_in_naive": [
+      "x_g1",
+      "x_g2"
+    ],
+    "leak_columns_in_ours": [],
+    "deployable_skill": {
+      "A": {
+        "mean": -1.8416,
+        "sd": 0.1255
+      },
+      "B": {
+        "mean": 0.1006,
+        "sd": 0.0294
+      }
+    },
+    "reported_skill": {
+      "A": {
+        "mean": 0.6684,
+        "sd": 0.0276
+      },
+      "B": {
+        "mean": 0.1006,
+        "sd": 0.0294
+      }
+    },
+    "native": {
+      "name": "R2",
+      "deployable_A": {
+        "mean": -4.5879,
+        "sd": 0.6236
+      },
+      "deployable_B": {
+        "mean": 0.1991,
+        "sd": 0.0511
+      },
+      "reported_A": {
+        "mean": 0.8476,
+        "sd": 0.0247
+      },
+      "reported_B": {
+        "mean": 0.1991,
+        "sd": 0.0511
+      }
+    },
+    "error": {
+      "name": "MAE",
+      "deployable_A": {
+        "mean": 7.7436,
+        "sd": 0.3874
+      },
+      "deployable_B": {
+        "mean": 2.4511,
+        "sd": 0.1011
+      }
+    },
+    "runs": [
+      {
+        "seed": 0,
+        "reported_A": {
+          "skill": 0.6419133615012553,
+          "native": 0.8043434288724658,
+          "native_name": "R2",
+          "error": 0.9440465924057814,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.09441232228154994,
+          "native": 0.17684046093335037,
+          "native_name": "R2",
+          "error": 2.4697845755957726,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": -1.8351723499780443,
+          "native": -4.232962329111547,
+          "native_name": "R2",
+          "error": 7.732288227212848,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.09441232228154994,
+          "native": 0.17684046093335037,
+          "native_name": "R2",
+          "error": 2.4697845755957726,
+          "error_name": "MAE"
+        },
+        "test_rows": 209,
+        "naive_train_copies_removed": 0
+      },
+      {
+        "seed": 1,
+        "reported_A": {
+          "skill": 0.6501811970276145,
+          "native": 0.8585890355782106,
+          "native_name": "R2",
+          "error": 0.9741365709565952,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.10412023235934331,
+          "native": 0.21851300724210887,
+          "native_name": "R2",
+          "error": 2.481887011789188,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": -1.7324193747457475,
+          "native": -4.013434976504964,
+          "native_name": "R2",
+          "error": 7.569716832429608,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.10412023235934331,
+          "native": 0.21851300724210887,
+          "native_name": "R2",
+          "error": 2.481887011789188,
+          "error_name": "MAE"
+        },
+        "test_rows": 209,
+        "naive_train_copies_removed": 0
+      },
+      {
+        "seed": 2,
+        "reported_A": {
+          "skill": 0.6786487717726666,
+          "native": 0.8580134765062374,
+          "native_name": "R2",
+          "error": 0.9271521082348421,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.07463016851831528,
+          "native": 0.12098905568780183,
+          "native_name": "R2",
+          "error": 2.5458739382869315,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": -2.0092542576381063,
+          "native": -5.583212294423219,
+          "native_name": "R2",
+          "error": 8.279048794937374,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.07463016851831528,
+          "native": 0.12098905568780183,
+          "native_name": "R2",
+          "error": 2.5458739382869315,
+          "error_name": "MAE"
+        },
+        "test_rows": 209,
+        "naive_train_copies_removed": 0
+      },
+      {
+        "seed": 3,
+        "reported_A": {
+          "skill": 0.6601139575479189,
+          "native": 0.851554456125277,
+          "native_name": "R2",
+          "error": 0.8814269617656838,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.08073144558242151,
+          "native": 0.22950364903286358,
+          "native_name": "R2",
+          "error": 2.2783785224320843,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": -1.9193190213815559,
+          "native": -4.7858406678646075,
+          "native_name": "R2",
+          "error": 7.235441402275818,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.08073144558242151,
+          "native": 0.22950364903286358,
+          "native_name": "R2",
+          "error": 2.2783785224320843,
+          "error_name": "MAE"
+        },
+        "test_rows": 209,
+        "naive_train_copies_removed": 0
+      },
+      {
+        "seed": 4,
+        "reported_A": {
+          "skill": 0.7113066440198976,
+          "native": 0.8656531893825234,
+          "native_name": "R2",
+          "error": 0.8785118392504548,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.14906453092868321,
+          "native": 0.24976557098155583,
+          "native_name": "R2",
+          "error": 2.47952009887288,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": -1.711750016380647,
+          "native": -4.323878208618812,
+          "native_name": "R2",
+          "error": 7.901702200841216,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.14906453092868321,
+          "native": 0.24976557098155583,
+          "native_name": "R2",
+          "error": 2.47952009887288,
+          "error_name": "MAE"
+        },
+        "test_rows": 209,
+        "naive_train_copies_removed": 0
+      }
+    ],
+    "honesty_gap": {
+      "A": 2.51,
+      "B": 0.0
+    },
+    "validation_status": "passed"
+  },
+  {
+    "example": "laptops",
+    "task": "regression",
+    "target": "price_usd",
+    "repeats": 5,
+    "operator_decisions": [],
+    "rows": {
+      "naive": 1302,
+      "ours": 1248
+    },
+    "columns": {
+      "naive": 15,
+      "ours": 11
+    },
+    "column_economy": 0.733,
+    "documented_leaks": {},
+    "leak_columns_in_naive": [],
+    "leak_columns_in_ours": [],
+    "deployable_skill": {
+      "A": {
+        "mean": 0.6735,
+        "sd": 0.0118
+      },
+      "B": {
+        "mean": 0.668,
+        "sd": 0.0156
+      }
+    },
+    "reported_skill": {
+      "A": {
+        "mean": 0.6529,
+        "sd": 0.0277
+      },
+      "B": {
+        "mean": 0.668,
+        "sd": 0.0156
+      }
+    },
+    "native": {
+      "name": "R2",
+      "deployable_A": {
+        "mean": 0.8651,
+        "sd": 0.0176
+      },
+      "deployable_B": {
+        "mean": 0.8607,
+        "sd": 0.0254
+      },
+      "reported_A": {
+        "mean": 0.821,
+        "sd": 0.0358
+      },
+      "reported_B": {
+        "mean": 0.8607,
+        "sd": 0.0254
+      }
+    },
+    "error": {
+      "name": "MAE",
+      "deployable_A": {
+        "mean": 1505179.5241,
+        "sd": 120885.6222
+      },
+      "deployable_B": {
+        "mean": 1533131.0152,
+        "sd": 139020.6793
+      }
+    },
+    "runs": [
+      {
+        "seed": 0,
+        "reported_A": {
+          "skill": 0.6724034734136419,
+          "native": 0.8184843326765784,
+          "native_name": "R2",
+          "error": 1618237.7213223232,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.6747226361037977,
+          "native": 0.8513016199232724,
+          "native_name": "R2",
+          "error": 1625660.3904512282,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": 0.6802554924991218,
+          "native": 0.859533415519657,
+          "native_name": "R2",
+          "error": 1594596.6629904145,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.6747226361037977,
+          "native": 0.8513016199232724,
+          "native_name": "R2",
+          "error": 1625660.3904512282,
+          "error_name": "MAE"
+        },
+        "test_rows": 250,
+        "naive_train_copies_removed": 4
+      },
+      {
+        "seed": 1,
+        "reported_A": {
+          "skill": 0.6116108711546815,
+          "native": 0.7616310737452492,
+          "native_name": "R2",
+          "error": 1765908.186131844,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.6446907636553174,
+          "native": 0.8339513722245777,
+          "native_name": "R2",
+          "error": 1664009.0374958192,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": 0.6532409812871821,
+          "native": 0.8447207800813916,
+          "native_name": "R2",
+          "error": 1630453.4949984404,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.6446907636553174,
+          "native": 0.8339513722245777,
+          "native_name": "R2",
+          "error": 1664009.0374958192,
+          "error_name": "MAE"
+        },
+        "test_rows": 250,
+        "naive_train_copies_removed": 4
+      },
+      {
+        "seed": 2,
+        "reported_A": {
+          "skill": 0.6708648674200415,
+          "native": 0.8407506003610296,
+          "native_name": "R2",
+          "error": 1527728.0593508075,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.687565405170298,
+          "native": 0.8989917998994014,
+          "native_name": "R2",
+          "error": 1320385.9933719079,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": 0.6782420403596359,
+          "native": 0.8909668754489225,
+          "native_name": "R2",
+          "error": 1357144.934205904,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.687565405170298,
+          "native": 0.8989917998994014,
+          "native_name": "R2",
+          "error": 1320385.9933719079,
+          "error_name": "MAE"
+        },
+        "test_rows": 250,
+        "naive_train_copies_removed": 8
+      },
+      {
+        "seed": 3,
+        "reported_A": {
+          "skill": 0.6728472848662213,
+          "native": 0.8548858646389556,
+          "native_name": "R2",
+          "error": 1557956.2094437487,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.6674961001691695,
+          "native": 0.8472394761763802,
+          "native_name": "R2",
+          "error": 1471679.565111814,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": 0.6825546834281488,
+          "native": 0.8573112386236935,
+          "native_name": "R2",
+          "error": 1398952.1676711077,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.6674961001691695,
+          "native": 0.8472394761763802,
+          "native_name": "R2",
+          "error": 1471679.565111814,
+          "error_name": "MAE"
+        },
+        "test_rows": 250,
+        "naive_train_copies_removed": 4
+      },
+      {
+        "seed": 4,
+        "reported_A": {
+          "skill": 0.6366920837018369,
+          "native": 0.8290756711061816,
+          "native_name": "R2",
+          "error": 1678450.897933523,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.6654269137297278,
+          "native": 0.871885609422832,
+          "native_name": "R2",
+          "error": 1583920.0895100418,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": 0.6731257934482886,
+          "native": 0.8728165640172487,
+          "native_name": "R2",
+          "error": 1544750.360407788,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.6654269137297278,
+          "native": 0.871885609422832,
+          "native_name": "R2",
+          "error": 1583920.0895100418,
+          "error_name": "MAE"
+        },
+        "test_rows": 250,
+        "naive_train_copies_removed": 6
+      }
+    ],
+    "honesty_gap": {
+      "A": -0.0206,
+      "B": 0.0
+    },
+    "validation_status": "needs_review"
+  },
+  {
+    "example": "wine",
+    "task": "regression",
+    "target": "quality_score",
+    "repeats": 5,
+    "operator_decisions": [],
+    "rows": {
+      "naive": 6497,
+      "ours": 5302
+    },
+    "columns": {
+      "naive": 12,
+      "ours": 12
+    },
+    "column_economy": 1.0,
+    "documented_leaks": {},
+    "leak_columns_in_naive": [],
+    "leak_columns_in_ours": [],
+    "deployable_skill": {
+      "A": {
+        "mean": 0.1439,
+        "sd": 0.0227
+      },
+      "B": {
+        "mean": 0.1465,
+        "sd": 0.0198
+      }
+    },
+    "reported_skill": {
+      "A": {
+        "mean": 0.2395,
+        "sd": 0.0263
+      },
+      "B": {
+        "mean": 0.1465,
+        "sd": 0.0198
+      }
+    },
+    "native": {
+      "name": "R2",
+      "deployable_A": {
+        "mean": 0.3642,
+        "sd": 0.0166
+      },
+      "deployable_B": {
+        "mean": 0.3664,
+        "sd": 0.0154
+      },
+      "reported_A": {
+        "mean": 0.4709,
+        "sd": 0.0306
+      },
+      "reported_B": {
+        "mean": 0.3664,
+        "sd": 0.0154
+      }
+    },
+    "error": {
+      "name": "MAE",
+      "deployable_A": {
+        "mean": 0.5336,
+        "sd": 0.0126
+      },
+      "deployable_B": {
+        "mean": 0.5319,
+        "sd": 0.012
+      }
+    },
+    "runs": [
+      {
+        "seed": 0,
+        "reported_A": {
+          "skill": 0.21130449264346995,
+          "native": 0.43588586210378677,
+          "native_name": "R2",
+          "error": 0.5009036132171958,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.12122650910608113,
+          "native": 0.3684192946992907,
+          "native_name": "R2",
+          "error": 0.5355544104881808,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": 0.11493650532474387,
+          "native": 0.3627166804886003,
+          "native_name": "R2",
+          "error": 0.5393877524152976,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.12122650910608113,
+          "native": 0.3684192946992907,
+          "native_name": "R2",
+          "error": 0.5355544104881808,
+          "error_name": "MAE"
+        },
+        "test_rows": 1060,
+        "naive_train_copies_removed": 261
+      },
+      {
+        "seed": 1,
+        "reported_A": {
+          "skill": 0.26682841464888474,
+          "native": 0.47395522646853727,
+          "native_name": "R2",
+          "error": 0.48652340767718355,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.13918557974202683,
+          "native": 0.37747899650670624,
+          "native_name": "R2",
+          "error": 0.5140523849276387,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": 0.13634041191959267,
+          "native": 0.37349655152478767,
+          "native_name": "R2",
+          "error": 0.5157514332593376,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.13918557974202683,
+          "native": 0.37747899650670624,
+          "native_name": "R2",
+          "error": 0.5140523849276387,
+          "error_name": "MAE"
+        },
+        "test_rows": 1060,
+        "naive_train_copies_removed": 282
+      },
+      {
+        "seed": 2,
+        "reported_A": {
+          "skill": 0.22740000807854444,
+          "native": 0.4534742394979381,
+          "native_name": "R2",
+          "error": 0.5001975313363697,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.1754068427814004,
+          "native": 0.3808512228715236,
+          "native_name": "R2",
+          "error": 0.535207634119242,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": 0.17769531097590285,
+          "native": 0.3856196224177151,
+          "native_name": "R2",
+          "error": 0.5337222887250743,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.1754068427814004,
+          "native": 0.3808512228715236,
+          "native_name": "R2",
+          "error": 0.535207634119242,
+          "error_name": "MAE"
+        },
+        "test_rows": 1060,
+        "naive_train_copies_removed": 242
+      },
+      {
+        "seed": 3,
+        "reported_A": {
+          "skill": 0.2683962439779656,
+          "native": 0.5178440063231804,
+          "native_name": "R2",
+          "error": 0.47478211418520017,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.1440078978648498,
+          "native": 0.3634524790516268,
+          "native_name": "R2",
+          "error": 0.5281309762230078,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": 0.1424349660342613,
+          "native": 0.3571417640508139,
+          "native_name": "R2",
+          "error": 0.5291014454845218,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.1440078978648498,
+          "native": 0.3634524790516268,
+          "native_name": "R2",
+          "error": 0.5281309762230078,
+          "error_name": "MAE"
+        },
+        "test_rows": 1060,
+        "naive_train_copies_removed": 235
+      },
+      {
+        "seed": 4,
+        "reported_A": {
+          "skill": 0.2237549660925816,
+          "native": 0.4734437529243295,
+          "native_name": "R2",
+          "error": 0.48522784259647705,
+          "error_name": "MAE"
+        },
+        "reported_B": {
+          "skill": 0.15270396721048585,
+          "native": 0.3419338033504119,
+          "native_name": "R2",
+          "error": 0.5467457419132337,
+          "error_name": "MAE"
+        },
+        "deployable_A": {
+          "skill": 0.1479671032843336,
+          "native": 0.341814775579376,
+          "native_name": "R2",
+          "error": 0.5498023597674677,
+          "error_name": "MAE"
+        },
+        "deployable_B": {
+          "skill": 0.15270396721048585,
+          "native": 0.3419338033504119,
+          "native_name": "R2",
+          "error": 0.5467457419132337,
+          "error_name": "MAE"
+        },
+        "test_rows": 1060,
+        "naive_train_copies_removed": 220
+      }
+    ],
+    "honesty_gap": {
+      "A": 0.0956,
+      "B": 0.0
+    },
+    "validation_status": "passed"
+  }
+]

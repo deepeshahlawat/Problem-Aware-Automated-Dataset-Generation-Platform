@@ -1,6 +1,6 @@
 # First run on real data (2026-11-14)
 
-**Command:** `eval/run_pipeline.py "<problem>"` runs Stages 1 → 2 → 4 → 5 → 6 → 7 on registered local files. Stage 3 (live acquisition) is not built yet.
+**Command:** `eval/run_pipeline.py "<problem>"` (now a thin wrapper over `dsagent.pipeline`) runs Stages 1 → 2 → 4 → 5 → 6 → 7 on registered local files. Stage 3 (live acquisition) is not built yet.
 
 **Data** (downloaded with permission, git-ignored in `data/raw/`):
 

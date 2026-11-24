@@ -1,0 +1,85 @@
+[
+  {
+    "example": "student",
+    "problem": "Predict a student's final grade for the school year, at the start of the school year",
+    "target": "final_grade",
+    "task": "regression",
+    "n_features": 12,
+    "operator_decisions": [
+      "operator marked as optional (no source has them): ['prior_year_final_grade']"
+    ],
+    "selected": [
+      "uci_student_math",
+      "uci_student_portuguese"
+    ],
+    "rejected": [
+      "hf_laptops_train",
+      "hf_laptops_test",
+      "delhi_magicbricks",
+      "uci_bank_marketing",
+      "uci_bike_sharing_day",
+      "uci_wine_red",
+      "uci_wine_white",
+      "hotel_bookings"
+    ],
+    "deliverable": true,
+    "status": "passed",
+    "critical": [],
+    "rows_in": 1044,
+    "rows_out": 1043,
+    "dedupe": {
+      "exact": 0,
+      "near": 1,
+      "conflicts": 12
+    },
+    "kept": [
+      "age_at_start",
+      "extracurricular_participation_at_start",
+      "x_failures",
+      "x_famsup",
+      "x_fedu",
+      "x_health",
+      "x_higher",
+      "x_medu",
+      "x_school",
+      "x_schoolsup",
+      "x_studytime",
+      "x_subject"
+    ],
+    "leakage": [
+      [
+        "x_absences",
+        "semantic: future_info (Absences accrued during the target school year are not available at"
+      ],
+      [
+        "x_g1",
+        "semantic: future_info (This is a grade from the target school year and is not available at"
+      ],
+      [
+        "x_g2",
+        "semantic: future_info (This is a grade from the target school year and is not available at"
+      ]
+    ],
+    "metadata": [],
+    "metric": "r2",
+    "holdout": {
+      "selected": 0.0816,
+      "all_columns": 0.8632
+    },
+    "chosen": "S-base",
+    "ai_review_missing": false,
+    "recency": {
+      "mode": "recent_weighted",
+      "half_life_years": 5.0,
+      "rows_in": 1043,
+      "rows_out": 1043,
+      "dated_from_column": 0,
+      "dated_from_source": 1043,
+      "undated": 0,
+      "removed_outside_window": 0,
+      "mean_weight": 0.1896
+    },
+    "cost_usd": 0.0012,
+    "runtime_s": 26.6
+  }
+]

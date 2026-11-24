@@ -20,7 +20,7 @@ Extra dependency groups (installed when the matching stage is built): `.[data]` 
 | Repo skeleton, config (`src/dsagent/config.py`) | done |
 | Pydantic contracts (`src/dsagent/schemas/`) | done, tested |
 | LLM wrapper + call cache + budget (`src/dsagent/llm/`) | done, tested with a fake backend |
-| Real case-study data (`data/sources.json`) | laptops (HF, Apache-2.0) + Delhi (GitHub re-upload, no licence) downloaded; see `docs/REAL_DATA_RUN_2026-11-14.md` |
+| Evaluation (`eval/run_scorecard.py`, `eval/run_examples.py`) | **Hazard suite of 5** (Delhi, bank, bike, hotel, student: each with an independently documented leak/duplicate hazard) **+ 2 controls** (laptops, wine). Standard scorecard, naive vs ours, 5 repeats: ours better in 5/5 hazard cases (+3 to +292 pts deployable skill), ties on both controls; see `docs/SCORECARD.md` |
 | Stage 1 requirement analyser (`src/dsagent/stages/requirement.py`) | done, tested; E1 run with 2 models (F1 0.739 / 0.724, see `docs/MODEL_CHOICE.md`) |
 | Stage 2 source discovery (`src/dsagent/stages/discovery/`) | done, tested; live dry runs on Delhi houses and laptops (`eval/run_discovery.py`) |
 | Stage 4 integration (`src/dsagent/stages/integration/`) | done; run on real data (5 real-data bugs fixed) |

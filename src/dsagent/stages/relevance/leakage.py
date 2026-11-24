@@ -56,22 +56,32 @@ def find_leakage(
     y = train[target].cast(pl.Float64, strict=False).to_numpy()
     feats = {c: train[c].cast(pl.Float64, strict=False).to_numpy() for c in numeric_cols if c in train.columns}
     spec_features = set(spec.feature_names())
+    def fit(A: np.ndarray, t: np.ndarray) -> tuple[float, np.ndarray]:
+        coef, *_ = np.linalg.lstsq(A, t, rcond=None)
+        ss_tot = ((t - t.mean()) ** 2).sum()
+        return (1 - ((t - A @ coef) ** 2).sum() / ss_tot if ss_tot > 0 else 0.0), coef
+
+    def blame(a: str, b: str, op: str, r2: float, space: str) -> None:
+        # Blame the column that is not part of the problem spec (e.g. an unmapped
+        # extra like x_per_sqft); if both or neither are, flag both for review.
+        other = {a: b, b: a}
+        for c in [c for c in (a, b) if c not in spec_features] or [a, b]:
+            out.append(LeakFinding(c, "pair", f"target ~ {c} {op} {other[c]} ({space}R^2 {r2:.3f})"))
+
+    unit = lambda ks: all(0.9 <= abs(k) <= 1.1 for k in ks)  # noqa: E731
     for a, b in combinations(sorted(feats), 2):
         xa, xb = feats[a], feats[b]
-        ok = (y > 0) & (xa > 0) & (xb > 0) & np.isfinite(y) & np.isfinite(xa) & np.isfinite(xb)
-        if ok.sum() < 20 or ok.mean() < 0.5:
-            continue
-        A = np.column_stack([np.log(xa[ok]), np.log(xb[ok]), np.ones(ok.sum())])
-        ly = np.log(y[ok])
-        coef, *_ = np.linalg.lstsq(A, ly, rcond=None)
-        resid = ly - A @ coef
-        ss_tot = ((ly - ly.mean()) ** 2).sum()
-        r2 = 1 - (resid ** 2).sum() / ss_tot if ss_tot > 0 else 0.0
-        if r2 >= rc.pair_leakage_r2 and all(0.9 <= abs(k) <= 1.1 for k in coef[:2]):
-            # Blame the column that is not part of the problem spec (e.g. an unmapped
-            # extra like x_per_sqft); if both or neither are, flag both for review.
-            blamed = [c for c in (a, b) if c not in spec_features] or [a, b]
-            other = {a: b, b: a}
-            for c in blamed:
-                out.append(LeakFinding(c, "pair", f"target ~ {c} x/÷ {other[c]} (log R^2 {r2:.3f})"))
+        fin = np.isfinite(y) & np.isfinite(xa) & np.isfinite(xb)
+        # Multiplicative: target = a x b or a / b (e.g. Per_Sqft = Price / Area).
+        ok = fin & (y > 0) & (xa > 0) & (xb > 0)
+        if ok.sum() >= 20 and ok.mean() >= 0.5:
+            r2, coef = fit(np.column_stack([np.log(xa[ok]), np.log(xb[ok]), np.ones(ok.sum())]), np.log(y[ok]))
+            if r2 >= rc.pair_leakage_r2 and unit(coef[:2]):
+                blame(a, b, "x/÷", r2, "log ")
+                continue
+        # Additive: target = a + b or a - b (e.g. bike rentals cnt = casual + registered).
+        if fin.sum() >= 20 and fin.mean() >= 0.5:
+            r2, coef = fit(np.column_stack([xa[fin], xb[fin], np.ones(fin.sum())]), y[fin])
+            if r2 >= rc.pair_leakage_r2 and unit(coef[:2]):
+                blame(a, b, "+/−", r2, "")
     return out

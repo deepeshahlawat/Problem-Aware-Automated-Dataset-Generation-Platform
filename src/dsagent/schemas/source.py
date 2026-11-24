@@ -38,6 +38,9 @@ class SourceDescriptor(BaseModel):
     provides: list[str] = Field(default_factory=list)
     join_keys_any: list[list[str]] = Field(default_factory=list)
     local_path: Optional[str] = None
+    separator: Optional[str] = Field(default=None, description="CSV delimiter; sniffed if omitted")
+    fixed_values: dict[str, str] = Field(
+        default_factory=dict, description="Attributes constant over the whole file, e.g. {\"wine_type\": \"red\"}")
     catalog: str = ""
     notes: str = ""
 

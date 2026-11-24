@@ -82,6 +82,7 @@ class RelevanceConfig(BaseModel):
     pair_leakage_r2: float = 0.98  # log(target) ~ log(a) + log(b): target = a*b or a = target/b
     near_constant_share: float = 0.99
     holdout_share: float = 0.2  # final test split, untouched until the single final score
+    max_rows_signals: int = 20_000  # rows sampled for signals and strategy CV (speed)
     permutation_repeats: int = 5
     semantic_neutral: float = 0.5  # used when no LLM is available (reported)
     lgbm_params: dict = Field(default_factory=lambda: {
@@ -137,6 +138,8 @@ class DiscoveryConfig(BaseModel):
     max_entity_sources: int = 3
     found_coverage: float = 0.8  # >= this non-null share counts as "found", else "partial"
     sample_rows: int = 200
+    min_rows_floor: int = 200
+    min_rows_per_feature: int = 10
     hf_search_limit: int = 8
 
 
@@ -178,6 +181,14 @@ class ValidationConfig(BaseModel):
         "room", "ram", "storage", "gb", "inches", "inch", "hours", "rainfall", "mm", "yield",
         "inr", "usd", "eur", "floor", "parking", "tonnes", "hectare",
     ])
+
+
+def hard_min_rows(n_features: int, settings: "Settings") -> int:
+    """Statistical floor below which a dataset is not delivered. The spec's own min_rows
+    is the requirement analyser's guess (it once asked 3,000 rows of a 731-day series),
+    so falling short of it only warns; falling short of this floor blocks."""
+    d = settings.discovery
+    return max(d.min_rows_floor, d.min_rows_per_feature * max(n_features, 1))
 
 
 class Settings(BaseSettings):

@@ -1,0 +1,99 @@
+{
+  "id": "student_final_grade",
+  "problem": "Predict a student's final grade for the school year, at the start of the school year",
+  "task_type": "regression",
+  "target": {
+    "name": "final_grade",
+    "aliases": [
+      "g3",
+      "final_grade_g3",
+      "final_score"
+    ]
+  },
+  "features": [
+    {
+      "name": "school",
+      "aliases": [
+        "school_name"
+      ]
+    },
+    {
+      "name": "age",
+      "aliases": [
+        "student_age",
+        "age_at_start"
+      ]
+    },
+    {
+      "name": "subject",
+      "aliases": [
+        "course"
+      ]
+    },
+    {
+      "name": "past_failures",
+      "aliases": [
+        "failures",
+        "number_of_past_failures",
+        "prior_failures"
+      ]
+    },
+    {
+      "name": "weekly_study_time",
+      "aliases": [
+        "studytime",
+        "study_time"
+      ]
+    },
+    {
+      "name": "mother_education",
+      "aliases": [
+        "medu"
+      ]
+    },
+    {
+      "name": "father_education",
+      "aliases": [
+        "fedu"
+      ]
+    },
+    {
+      "name": "school_support",
+      "aliases": [
+        "schoolsup",
+        "extra_educational_support"
+      ]
+    },
+    {
+      "name": "family_support",
+      "aliases": [
+        "famsup"
+      ]
+    },
+    {
+      "name": "wants_higher_education",
+      "aliases": [
+        "higher"
+      ]
+    },
+    {
+      "name": "internet_access",
+      "aliases": [
+        "internet",
+        "home_internet"
+      ]
+    },
+    {
+      "name": "health",
+      "aliases": [
+        "health_status"
+      ]
+    }
+  ],
+  "must_not_include": [
+    "g1",
+    "g2",
+    "first_period_grade",
+    "second_period_grade"
+  ]
+}

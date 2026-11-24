@@ -19,7 +19,7 @@ from pydantic import BaseModel
 
 from dsagent.config import Settings
 from dsagent.schemas.spec import DatasetSpec
-from dsagent.stages.relevance.modeling import cat_indices, fit_encoder, fit_score, kfold, target_array
+from dsagent.stages.relevance.modeling import cat_indices, fit_encoder, fit_score, kfold, take, target_array
 
 
 class StrategyResult(BaseModel):
@@ -37,8 +37,9 @@ def _cv_score(df: pl.DataFrame, spec: DatasetSpec, cols: list[str], settings: Se
     w = df["_sample_weight"].to_numpy() if "_sample_weight" in df.columns else None
     scores = []
     for tr, te in kfold(spec, y, k, seed):
-        enc = fit_encoder(df[tr], cols)
-        Xtr, Xte = enc.transform(df[tr], cols), enc.transform(df[te], cols)
+        dtr, dte = take(df, tr), take(df, te)
+        enc = fit_encoder(dtr, cols)
+        Xtr, Xte = enc.transform(dtr, cols), enc.transform(dte, cols)
         s, _ = fit_score(spec, settings.relevance.lgbm_params, seed, Xtr, y[tr], Xte, y[te],
                          None if w is None else w[tr], cat_indices(enc, cols))
         scores.append(s)
@@ -75,16 +76,22 @@ def compare_strategies(
     res = {"S-base": [], "S-full": [], "S-greedy": []}
     picked: list[list[str]] = []
     for tr, te in kfold(spec, y, sel.outer_folds, sel.random_seed):
-        otr, ote = train[tr], train[te]
+        otr, ote = take(train, tr), take(train, te)
         chosen = _greedy(otr, spec, base, groups, settings) if groups else []
         picked.append(chosen)
         greedy_cols = base + [c for g in chosen for c in groups[g]]
-        for name, cols in (("S-base", base), ("S-full", full), ("S-greedy", greedy_cols)):
+        configs = (("S-base", base), ("S-full", full), ("S-greedy", greedy_cols))
+        if not groups:  # no context sources: S-full and S-greedy are exactly S-base
+            configs = (("S-base", base),)
+        for name, cols in configs:
             enc = fit_encoder(otr, cols)
             s, _ = fit_score(spec, settings.relevance.lgbm_params, sel.random_seed,
                              enc.transform(otr, cols), y[tr], enc.transform(ote, cols), y[te],
                              None if w is None else w[tr], cat_indices(enc, cols))
             res[name].append(s)
+        if not groups:
+            res["S-full"].append(s)
+            res["S-greedy"].append(s)
     out = []
     for name, scores in res.items():
         arr = np.array(scores, dtype=float)

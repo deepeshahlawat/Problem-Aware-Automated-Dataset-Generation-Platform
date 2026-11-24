@@ -1,0 +1,21 @@
+{
+  "id": "bike_daily_rentals",
+  "problem": "Predict the number of bikes rented per day in a city bike-sharing system",
+  "task_type": "regression",
+  "target": {"name": "total_rentals", "aliases": ["cnt", "count", "daily_rentals", "total_bikes_rented", "total_bikes_rented_per_day", "rentals_per_day"]},
+  "features": [
+    {"name": "date", "aliases": ["dteday", "day"]},
+    {"name": "season", "aliases": ["season_of_year"]},
+    {"name": "year", "aliases": ["yr"]},
+    {"name": "month", "aliases": ["mnth"]},
+    {"name": "is_holiday", "aliases": ["holiday", "public_holiday"]},
+    {"name": "day_of_week", "aliases": ["weekday"]},
+    {"name": "is_working_day", "aliases": ["workingday", "is_workingday", "working_day"]},
+    {"name": "weather_situation", "aliases": ["weathersit", "weather", "weathersituation", "weather_condition"]},
+    {"name": "temperature", "aliases": ["temp", "temperature_c", "avg_temperature_c", "mean_temperature_c"]},
+    {"name": "feels_like_temperature", "aliases": ["atemp", "apparent_temperature"]},
+    {"name": "humidity", "aliases": ["hum", "relative_humidity", "humidity_pct"]},
+    {"name": "wind_speed", "aliases": ["windspeed", "wind_speed_kmh"]}
+  ],
+  "must_not_include": ["casual", "registered", "casual_users", "registered_users", "instant", "record_index"]
+}

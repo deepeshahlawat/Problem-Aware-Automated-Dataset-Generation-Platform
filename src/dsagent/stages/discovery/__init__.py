@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from dsagent.config import Settings, get_settings
+from dsagent.config import Settings, get_settings, hard_min_rows
 from dsagent.llm.budget import BudgetExceeded
 from dsagent.llm.client import LLMClient
 from dsagent.schemas.report import FeasibilityItem
@@ -262,8 +262,11 @@ def discover_sources(
     for feat in spec.features:
         if feat.required and by_f[feat.name].status == "not_found":
             blocking.append(f"required feature '{feat.name}' not found")
-    if selected and total_rows and total_rows < spec.min_rows:
-        blocking.append(f"only ~{total_rows} rows available, spec asks for at least {spec.min_rows}")
+    floor = hard_min_rows(len(spec.features), settings)
+    if selected and total_rows and total_rows < floor:
+        blocking.append(f"only ~{total_rows} rows available; at least {floor} are needed for {len(spec.features)} features")
+    elif selected and total_rows and total_rows < spec.min_rows:
+        warnings.append(f"only ~{total_rows} rows available; the spec suggested at least {spec.min_rows} (advisory)")
 
     all_cands = entities + [c for c, _ in contexts]
     return DiscoveryResult(

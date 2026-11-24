@@ -21,7 +21,7 @@ from dsagent.config import IntegrationConfig
 from dsagent.schemas.source import SourceCandidate
 from dsagent.schemas.spec import DatasetSpec, Feature
 from dsagent.stages.integration.normalise import (
-    ColumnReport, is_missing, looks_numeric, normalise_column, parse_number,
+    ColumnReport, is_missing, looks_like_date, looks_numeric, normalise_column, parse_date, parse_number,
 )
 from dsagent.text import norm
 
@@ -46,7 +46,10 @@ def _extra(values: list) -> tuple[list, pl.DataType]:
     """Unmapped column: numeric if >= 90% of non-missing values *are* numbers
     (looks_numeric), not merely contain one ('Rohini Sector 25', 'Inspiron 7579')."""
     present = [v for v in values if not is_missing(v)]
-    if present and sum(looks_numeric(v) for v in present) / len(present) >= 0.9:
+    sample = present[:5000]  # a type decision doesn't need every value
+    if sample and sum(looks_like_date(v) for v in sample) / len(sample) >= 0.9:
+        return [parse_date(v) for v in values], pl.Date
+    if sample and sum(looks_numeric(v) for v in sample) / len(sample) >= 0.9:
         return [parse_number(v)[0] if not is_missing(v) else None for v in values], pl.Float64
     return [None if is_missing(v) else str(v).strip() for v in values], pl.Utf8
 
@@ -122,7 +125,7 @@ def reconcile_dtypes(spec: DatasetSpec, sources: list[SourceTable]) -> tuple[Dat
             col = s.candidate.feature_map.get(f.name)
             if col is None or col not in s.df.columns:
                 continue
-            for v in s.df[col].to_list():
+            for v in s.df[col].head(20_000).to_list():  # sample: enough to decide a type
                 if is_missing(v):
                     continue
                 present += 1
