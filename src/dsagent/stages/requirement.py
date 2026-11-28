@@ -72,6 +72,18 @@ def _temporal(draft: prompt.SpecDraft, settings: Settings) -> TemporalPolicy:
     return TemporalPolicy(mode="recent_weighted", half_life_years=half_life)
 
 
+def _contradiction(draft) -> str | None:
+    """A classification task whose target is a measured amount (a float with a unit, e.g.
+    'annual_income_usd' for 'will the applicant default?') contradicts itself.
+    Found 2026-11-28 on a live loan-default question."""
+    t = draft.target
+    if draft.task_type == "classification" and t.dtype == "float" and t.unit:
+        return f"the task is classification but the target '{t.name}' is a measured amount ({t.unit})."
+    if draft.task_type == "regression" and t.dtype == "bool":
+        return f"the task is regression but the target '{t.name}' is yes/no."
+    return None
+
+
 def analyse_problem(
     problem_text: str,
     llm: LLMClient,
@@ -94,6 +106,26 @@ def analyse_problem(
         raise RequirementError(
             "Could not produce a valid specification; please rephrase the problem."
         ) from exc
+
+    problem = _contradiction(draft)
+    if problem:
+        # One corrective re-ask (a different prompt, so a different cache entry).
+        try:
+            draft = llm.structured(
+                role="planner",
+                system=prompt.SYSTEM,
+                user=prompt.render_user(problem_text, sample_columns)
+                + f"\n\nA previous answer was inconsistent: {problem} The target must be the outcome the "
+                  "user wants to predict, and its type must match the task. Answer again.",
+                schema=prompt.SpecDraft,
+                template_version=prompt.TEMPLATE_VERSION,
+            )
+        except LLMInvalidOutput as exc:
+            raise RequirementError("Could not produce a valid specification; please rephrase the problem.") from exc
+        still = _contradiction(draft)
+        if still:
+            raise RequirementError(f"The analyst could not settle on a consistent target ({still}) "
+                                   "Please rephrase, naming the outcome to predict.")
 
     if draft.needs_clarification:
         raise NeedsClarification(draft.needs_clarification)

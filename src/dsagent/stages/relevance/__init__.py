@@ -200,6 +200,20 @@ def run_relevance(
         notes.append("'all_columns' includes leaking columns, so its holdout score is optimistic by construction")
 
     metric = "r2" if spec.task_type == "regression" else ("roc_auc" if classes and len(classes) == 2 else "f1_macro")
+    if holdout_scores.get("selected", 0) >= rc.too_good_score:
+        # No leak rule fired, yet the honest score is near perfect: usually a synthetic or
+        # rule-generated dataset, or a leak with an innocent name. Say so; never celebrate it.
+        notes.append(f"suspiciously perfect: holdout {metric} {holdout_scores['selected']:.3f} with no leak detected. "
+                     "Real-world data is rarely this predictable; check whether the source is synthetic "
+                     "or contains a column that encodes the answer.")
+    if spec.task_type == "regression" and holdout_scores.get("selected", 1) < 0:
+        yv = np.asarray(y_tr, dtype=float)
+        yv = yv[np.isfinite(yv)]
+        med = float(np.median(yv)) if yv.size else 0.0
+        ratio = f" (the largest value is {np.max(yv) / med:,.0f} times the median)" if med > 0 else ""
+        notes.append(f"worse than average: holdout R2 {holdout_scores['selected']:.3f} is below zero{ratio}. "
+                     "This usually means a few extreme target values, often entry errors, dominate the score; "
+                     "see the outliers in the quality report.")
     return RelevanceResult(
         columns=cols_out, selected_columns=selected, leakage=leaks, strategies=strategies,
         chosen_strategy=chosen, chosen_groups=chosen_groups, holdout_scores=holdout_scores, metric=metric,

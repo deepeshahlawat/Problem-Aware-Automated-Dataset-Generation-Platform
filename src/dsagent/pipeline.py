@@ -4,8 +4,10 @@
   approve_spec(job, drop=[...]) Stage 2  -> status 'feasibility_ready'   (checkpoint 2)
   build(job, continue_on_review) Stages 4-7 -> 'done' | 'needs_review' | 'failed'
 
-Used by the web API (dsagent.api) and usable from scripts. Stage 3 (live acquisition)
-is not built yet, so entity tables come from files registered in data/sources.json.
+Used by the web API (dsagent.api) and usable from scripts. Sources are tried in a fixed
+order: files registered in data/sources.json first; only if none of them fits the problem
+is the Hugging Face Hub searched live, and the chosen dataset is then downloaded as Parquet
+(a minimal Stage 3). Agent-driven web acquisition is not built.
 """
 
 from __future__ import annotations
@@ -25,8 +27,11 @@ import polars as pl
 from dsagent.config import Settings, get_settings
 from dsagent.llm import Budget, LLMCallCache, LLMClient
 from dsagent.schemas.spec import DatasetSpec
-from dsagent.stages.discovery import DiscoveryResult, discover_sources
-from dsagent.stages.discovery.catalogs import CuratedContextCatalog, LocalManifestCatalog, detect_separator
+from dsagent.stages.discovery import DiscoveryResult, discover_sources, place_columns, place_names
+from dsagent.stages.acquisition.huggingface import fetch_hf_table
+from dsagent.stages.discovery.catalogs import (
+    CuratedContextCatalog, HuggingFaceCatalog, LocalManifestCatalog, detect_separator,
+)
 from dsagent.stages.integration import IntegrationResult, integrate
 from dsagent.stages.integration.union import SourceTable
 from dsagent.stages.recency import RecencyReport, apply_recency
@@ -112,9 +117,16 @@ def approve_spec(job: Job, drop_features: list[str] | None = None, settings: Set
         job.spec = job.spec.model_copy(update={"features": kept})
         job.note(f"user removed features: {sorted(drop)}")
     job.note("Stage 2: source discovery")
+    llm = _llm(job, settings)
     cats = [LocalManifestCatalog(ROOT / settings.source_manifest_path, settings.discovery.sample_rows),
             CuratedContextCatalog(ROOT / settings.context_registry_path)]
-    job.discovery = discover_sources(job.spec, cats, _llm(job, settings), settings)
+    job.discovery = discover_sources(job.spec, cats, llm, settings)
+    if settings.discovery.hf_fallback and not any(
+            c.role == "entity" for c in job.discovery.selected_candidates()):
+        # Registered files first (trusted, reviewed); the live catalog only when none fits.
+        job.note("no registered file fits this problem: searching the Hugging Face Hub")
+        hf = HuggingFaceCatalog(job.budget, settings.user_agent, settings.discovery.hf_search_limit)
+        job.discovery = discover_sources(job.spec, cats + [hf], llm, settings)
     job.status = "feasibility_ready"
     job.note(f"feasibility ready: deliverable={job.discovery.deliverable}")
     return job
@@ -147,6 +159,35 @@ def _entity_tables(job: Job, settings: Settings) -> list[SourceTable]:
     manifest = {e["source_id"]: e for e in json.loads(manifest_path.read_text(encoding="utf-8"))}
     tables = []
     for c in job.discovery.selected_candidates():
+        if c.role == "entity" and c.source_id.startswith("hf:"):
+            ds_id = c.source_id[3:]
+            job.stage = f"Downloading {ds_id}"
+            job.note(f"Stage 3: downloading {ds_id} from the Hugging Face Hub (Parquet)")
+            d = settings.discovery
+            try:
+                df = fetch_hf_table(ds_id, ROOT / d.hf_cache_dir, budget=job.budget, user_agent=settings.user_agent,
+                                    max_bytes=d.hf_max_bytes, max_rows=d.hf_max_rows,
+                                    need_columns=[c.feature_map[job.spec.target.name]])
+            except Exception as exc:  # one failed download must not sink the other sources
+                job.note(f"could not download {ds_id}: {exc}")
+                continue
+            job.note(f"downloaded {df.height:,} rows x {df.width} columns from {ds_id}")
+            if job.spec.region:
+                cols = place_columns(df.columns)
+                names = place_names(job.spec.region)
+                if cols:
+                    hit = pl.any_horizontal([
+                        pl.col(col).str.to_lowercase().str.contains("|".join(sorted(names)), literal=False).fill_null(False)
+                        for col in cols])
+                    kept = df.filter(hit)
+                    job.note(f"kept {kept.height:,} of {df.height:,} rows located in {job.spec.region} "
+                             f"(by {', '.join(cols)})")
+                    if kept.height == 0:
+                        job.note(f"{ds_id} has no rows for {job.spec.region}: not used")
+                        continue
+                    df = kept
+            tables.append(SourceTable(c, df))
+            continue
         if c.role != "entity" or c.source_id not in manifest:
             continue
         entry = manifest[c.source_id]

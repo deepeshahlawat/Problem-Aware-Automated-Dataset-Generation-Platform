@@ -1,0 +1,526 @@
+[
+  {
+    "example": "delhi",
+    "problem": "I want to predict house prices in Delhi",
+    "target": "house_price_inr",
+    "task": "regression",
+    "n_features": 14,
+    "operator_decisions": [],
+    "selected": [
+      "delhi_magicbricks"
+    ],
+    "rejected": [
+      "hf_laptops_train",
+      "hf_laptops_test",
+      "uci_bank_marketing",
+      "uci_bike_sharing_day",
+      "uci_wine_red",
+      "uci_wine_white",
+      "hotel_bookings",
+      "uci_student_math",
+      "uci_student_portuguese"
+    ],
+    "deliverable": true,
+    "status": "passed",
+    "critical": [],
+    "rows_in": 1259,
+    "rows_out": 1155,
+    "dedupe": {
+      "exact": 83,
+      "near": 21,
+      "conflicts": 0
+    },
+    "kept": [
+      "built_up_area_sqft",
+      "number_of_bedrooms",
+      "number_of_bathrooms",
+      "property_type",
+      "furnishing_status",
+      "number_of_parking_spaces",
+      "locality",
+      "x_transaction"
+    ],
+    "leakage": [
+      [
+        "x_per_sqft",
+        "named as a transform of 'house_price_inr'"
+      ]
+    ],
+    "metadata": [],
+    "metric": "r2",
+    "holdout": {
+      "selected": 0.848,
+      "all_columns": 0.9015
+    },
+    "chosen": "S-base",
+    "ai_review_missing": false,
+    "recency": {
+      "mode": "recent_weighted",
+      "half_life_years": 5.0,
+      "rows_in": 1155,
+      "rows_out": 1155,
+      "dated_from_column": 0,
+      "dated_from_source": 0,
+      "undated": 1155,
+      "removed_outside_window": 0,
+      "mean_weight": 1.0
+    },
+    "cost_usd": 0.0,
+    "runtime_s": 4.7
+  },
+  {
+    "example": "laptops",
+    "problem": "Predict the price of a laptop from its specifications",
+    "target": "price_usd",
+    "task": "regression",
+    "n_features": 13,
+    "operator_decisions": [],
+    "selected": [
+      "hf_laptops_train",
+      "hf_laptops_test"
+    ],
+    "rejected": [
+      "delhi_magicbricks",
+      "uci_bank_marketing",
+      "uci_bike_sharing_day",
+      "uci_wine_red",
+      "uci_wine_white",
+      "hotel_bookings",
+      "uci_student_math",
+      "uci_student_portuguese"
+    ],
+    "deliverable": true,
+    "status": "needs_review",
+    "critical": [
+      "price_usd: 100% of values (unit USD) break 'in_range(100.0, 5000.0)': the spec's expectation probably doesn't match this data (unit/currency/vocabulary); confirm before use"
+    ],
+    "rows_in": 1302,
+    "rows_out": 1248,
+    "dedupe": {
+      "exact": 28,
+      "near": 26,
+      "conflicts": 7
+    },
+    "kept": [
+      "brand",
+      "processor_model",
+      "ram_gb",
+      "storage_gb",
+      "screen_size_inches",
+      "display_resolution",
+      "graphics_processor",
+      "operating_system",
+      "weight_kg",
+      "laptop_category",
+      "x_model_name"
+    ],
+    "leakage": [],
+    "metadata": [],
+    "metric": "r2",
+    "holdout": {
+      "selected": 0.8037,
+      "all_columns": 0.7977
+    },
+    "chosen": "S-base",
+    "ai_review_missing": false,
+    "recency": {
+      "mode": "recent_weighted",
+      "half_life_years": 5.0,
+      "rows_in": 1248,
+      "rows_out": 1248,
+      "dated_from_column": 0,
+      "dated_from_source": 1248,
+      "undated": 0,
+      "removed_outside_window": 0,
+      "mean_weight": 0.6805
+    },
+    "cost_usd": 0.0,
+    "runtime_s": 4.6
+  },
+  {
+    "example": "bank",
+    "problem": "Predict whether a bank client will subscribe to a term deposit after a marketing phone call",
+    "target": "will_subscribe_to_term_deposit",
+    "task": "classification",
+    "n_features": 14,
+    "operator_decisions": [],
+    "selected": [
+      "uci_bank_marketing"
+    ],
+    "rejected": [
+      "hf_laptops_train",
+      "hf_laptops_test",
+      "delhi_magicbricks",
+      "uci_bike_sharing_day",
+      "uci_wine_red",
+      "uci_wine_white",
+      "hotel_bookings",
+      "uci_student_math",
+      "uci_student_portuguese"
+    ],
+    "deliverable": true,
+    "status": "passed",
+    "critical": [],
+    "rows_in": 45211,
+    "rows_out": 45090,
+    "dedupe": {
+      "exact": 0,
+      "near": 121,
+      "conflicts": 0
+    },
+    "kept": [
+      "age",
+      "job",
+      "marital",
+      "has_housing_loan",
+      "contact_type",
+      "last_contact_month",
+      "nb_contacts_during_campaign",
+      "days_since_last_contact",
+      "previous_campaign_outcome",
+      "x_balance",
+      "x_day"
+    ],
+    "leakage": [
+      [
+        "x_duration",
+        "semantic: future_info (Call duration is only known after the call, when the subscription o"
+      ]
+    ],
+    "metadata": [],
+    "metric": "roc_auc",
+    "holdout": {
+      "selected": 0.8016,
+      "all_columns": 0.9361
+    },
+    "chosen": "S-base",
+    "ai_review_missing": false,
+    "recency": {
+      "mode": "recent_weighted",
+      "half_life_years": 5.0,
+      "rows_in": 45090,
+      "rows_out": 45090,
+      "dated_from_column": 0,
+      "dated_from_source": 45090,
+      "undated": 0,
+      "removed_outside_window": 0,
+      "mean_weight": 0.6346
+    },
+    "cost_usd": 0.0,
+    "runtime_s": 15.7
+  },
+  {
+    "example": "bike",
+    "problem": "Predict the number of bikes rented per day in a city bike-sharing system",
+    "target": "total_bikes_rented_per_day",
+    "task": "regression",
+    "n_features": 13,
+    "operator_decisions": [],
+    "selected": [
+      "uci_bike_sharing_day"
+    ],
+    "rejected": [
+      "hf_laptops_train",
+      "hf_laptops_test",
+      "delhi_magicbricks",
+      "uci_bank_marketing",
+      "uci_wine_red",
+      "uci_wine_white",
+      "hotel_bookings",
+      "uci_student_math",
+      "uci_student_portuguese"
+    ],
+    "deliverable": true,
+    "status": "passed",
+    "critical": [],
+    "rows_in": 731,
+    "rows_out": 731,
+    "dedupe": {
+      "exact": 0,
+      "near": 0,
+      "conflicts": 0
+    },
+    "kept": [
+      "day_of_week",
+      "month",
+      "season",
+      "is_workingday",
+      "temperature",
+      "humidity",
+      "weathersituation",
+      "year",
+      "x_atemp"
+    ],
+    "leakage": [
+      [
+        "x_casual",
+        "target ~ x_casual +/\u2212 x_registered (R^2 1.000)"
+      ],
+      [
+        "x_registered",
+        "target ~ x_registered +/\u2212 x_casual (R^2 1.000)"
+      ]
+    ],
+    "metadata": [
+      "x_dteday",
+      "x_instant"
+    ],
+    "metric": "r2",
+    "holdout": {
+      "selected": 0.8381,
+      "all_columns": 0.9975
+    },
+    "chosen": "S-base",
+    "ai_review_missing": false,
+    "recency": {
+      "mode": "recent_weighted",
+      "half_life_years": 5.0,
+      "rows_in": 731,
+      "rows_out": 731,
+      "dated_from_column": 731,
+      "dated_from_source": 0,
+      "undated": 0,
+      "removed_outside_window": 0,
+      "mean_weight": 0.127
+    },
+    "cost_usd": 0.0,
+    "runtime_s": 3.0
+  },
+  {
+    "example": "wine",
+    "problem": "Predict the quality score of a wine from its physicochemical lab measurements",
+    "target": "quality_score",
+    "task": "regression",
+    "n_features": 11,
+    "operator_decisions": [],
+    "selected": [
+      "uci_wine_red",
+      "uci_wine_white"
+    ],
+    "rejected": [
+      "hf_laptops_train",
+      "hf_laptops_test",
+      "delhi_magicbricks",
+      "uci_bank_marketing",
+      "uci_bike_sharing_day",
+      "hotel_bookings",
+      "uci_student_math",
+      "uci_student_portuguese"
+    ],
+    "deliverable": true,
+    "status": "passed",
+    "critical": [],
+    "rows_in": 6497,
+    "rows_out": 5302,
+    "dedupe": {
+      "exact": 1177,
+      "near": 18,
+      "conflicts": 0
+    },
+    "kept": [
+      "fixed_acidity",
+      "volatile_acidity",
+      "citric_acid",
+      "residual_sugar",
+      "chlorides",
+      "free_sulfur_dioxide",
+      "total_sulfur_dioxide",
+      "density",
+      "ph",
+      "sulphates",
+      "alcohol",
+      "x_wine_type"
+    ],
+    "leakage": [],
+    "metadata": [],
+    "metric": "r2",
+    "holdout": {
+      "selected": 0.4066,
+      "all_columns": 0.4066
+    },
+    "chosen": "S-base",
+    "ai_review_missing": false,
+    "recency": {
+      "mode": "recent_weighted",
+      "half_life_years": 5.0,
+      "rows_in": 5302,
+      "rows_out": 5302,
+      "dated_from_column": 0,
+      "dated_from_source": 5302,
+      "undated": 0,
+      "removed_outside_window": 0,
+      "mean_weight": 0.6564
+    },
+    "cost_usd": 0.0,
+    "runtime_s": 9.3
+  },
+  {
+    "example": "hotel",
+    "problem": "Predict whether a hotel booking will be cancelled, at the moment the booking is made",
+    "target": "is_cancelled",
+    "task": "classification",
+    "n_features": 15,
+    "operator_decisions": [],
+    "selected": [
+      "hotel_bookings"
+    ],
+    "rejected": [
+      "hf_laptops_train",
+      "hf_laptops_test",
+      "delhi_magicbricks",
+      "uci_bank_marketing",
+      "uci_bike_sharing_day",
+      "uci_wine_red",
+      "uci_wine_white",
+      "uci_student_math",
+      "uci_student_portuguese"
+    ],
+    "deliverable": true,
+    "status": "passed",
+    "critical": [],
+    "rows_in": 119390,
+    "rows_out": 78152,
+    "dedupe": {
+      "exact": 31994,
+      "near": 9244,
+      "conflicts": 0
+    },
+    "kept": [
+      "lead_time",
+      "market_segment",
+      "distribution_channel",
+      "previous_cancellations",
+      "previous_bookings_not_canceled",
+      "deposit_type",
+      "adr",
+      "x_agent",
+      "x_arrival_date_year",
+      "x_country",
+      "x_customer_type",
+      "x_required_car_parking_spaces",
+      "x_total_of_special_requests"
+    ],
+    "leakage": [
+      [
+        "x_assigned_room_type",
+        "semantic: future_info (The final assigned room may be determined or changed after the book"
+      ],
+      [
+        "x_booking_changes",
+        "semantic: future_info (This count can accumulate from changes made after the initial booki"
+      ],
+      [
+        "x_reservation_status",
+        "semantic: future_info (Reservation status records the eventual outcome, including cancella"
+      ],
+      [
+        "x_reservation_status_date",
+        "semantic: future_info (The status date is associated with the eventual reservation outcome"
+      ]
+    ],
+    "metadata": [],
+    "metric": "roc_auc",
+    "holdout": {
+      "selected": 0.9019,
+      "all_columns": 1.0
+    },
+    "chosen": "S-base",
+    "ai_review_missing": false,
+    "recency": {
+      "mode": "recent_weighted",
+      "half_life_years": 5.0,
+      "rows_in": 78152,
+      "rows_out": 78152,
+      "dated_from_column": 78152,
+      "dated_from_source": 0,
+      "undated": 0,
+      "removed_outside_window": 0,
+      "mean_weight": 0.2427
+    },
+    "cost_usd": 0.0,
+    "runtime_s": 45.2
+  },
+  {
+    "example": "student",
+    "problem": "Predict a student's final grade for the school year, at the start of the school year",
+    "target": "final_grade",
+    "task": "regression",
+    "n_features": 12,
+    "operator_decisions": [
+      "operator marked as optional (no source has them): ['prior_year_final_grade']"
+    ],
+    "selected": [
+      "uci_student_math",
+      "uci_student_portuguese"
+    ],
+    "rejected": [
+      "hf_laptops_train",
+      "hf_laptops_test",
+      "delhi_magicbricks",
+      "uci_bank_marketing",
+      "uci_bike_sharing_day",
+      "uci_wine_red",
+      "uci_wine_white",
+      "hotel_bookings"
+    ],
+    "deliverable": true,
+    "status": "passed",
+    "critical": [],
+    "rows_in": 1044,
+    "rows_out": 1043,
+    "dedupe": {
+      "exact": 0,
+      "near": 1,
+      "conflicts": 12
+    },
+    "kept": [
+      "age_at_start",
+      "extracurricular_participation_at_start",
+      "x_failures",
+      "x_famsup",
+      "x_fedu",
+      "x_health",
+      "x_higher",
+      "x_medu",
+      "x_school",
+      "x_schoolsup",
+      "x_studytime",
+      "x_subject"
+    ],
+    "leakage": [
+      [
+        "x_absences",
+        "semantic: future_info (Absences accrued during the target school year are not available at"
+      ],
+      [
+        "x_g1",
+        "semantic: future_info (This is a grade from the target school year and is not available at"
+      ],
+      [
+        "x_g2",
+        "semantic: future_info (This is a grade from the target school year and is not available at"
+      ]
+    ],
+    "metadata": [],
+    "metric": "r2",
+    "holdout": {
+      "selected": 0.0816,
+      "all_columns": 0.8619
+    },
+    "chosen": "S-base",
+    "ai_review_missing": false,
+    "recency": {
+      "mode": "recent_weighted",
+      "half_life_years": 5.0,
+      "rows_in": 1043,
+      "rows_out": 1043,
+      "dated_from_column": 0,
+      "dated_from_source": 1043,
+      "undated": 0,
+      "removed_outside_window": 0,
+      "mean_weight": 0.1893
+    },
+    "cost_usd": 0.0,
+    "runtime_s": 6.7
+  }
+]

@@ -160,7 +160,7 @@ def test_curated_context_filtered_by_region():
 
 
 def test_search_queries_are_short_noun_phrases():
-    assert search_queries(delhi_spec()) == ["house price", "house"]
+    assert search_queries(delhi_spec()) == ["house price", "price", "house"]
 
 
 class FakeHTTP:

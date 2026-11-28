@@ -257,7 +257,15 @@ def parse_bool(v: Any) -> Optional[bool]:
     if is_missing(v):
         return None
     s = str(v).strip().lower()
-    return True if s in _TRUE else False if s in _FALSE else None
+    if s in _TRUE:
+        return True
+    if s in _FALSE:
+        return False
+    try:  # numeric encodings: 1.0 / 0.0 (common in Parquet and survey exports)
+        x = float(s)
+    except ValueError:
+        return None
+    return True if x == 1 else False if x == 0 else None
 
 
 def parse_date(v: Any) -> Optional[date]:

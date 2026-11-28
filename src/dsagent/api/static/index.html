@@ -355,6 +355,7 @@ function viewSources() {
   const verdict = d.deliverable
     ? `<b>${counts.found + counts.partial} of ${total}</b> columns are available from <b>${entitySel.length} source${entitySel.length === 1 ? "" : "s"}</b>${counts.derivable ? `, ${counts.derivable} can be derived once live acquisition exists` : ""}${counts.not_found ? `, and ${counts.not_found} were not found${optionalMissing === counts.not_found ? " (all optional)" : ""}` : ""}.`
     : `This dataset can't be built honestly: ${esc(d.blocking.join("; "))}.`;
+  const srcById = Object.fromEntries(d.candidates.map(c => [c.source_id, c]));
   const feasRows = d.feasibility.map(f => {
     const [txt, tone] = STATUS[f.status];
     const isTarget = f.note.startsWith("target");
@@ -362,7 +363,10 @@ function viewSources() {
       <td class="py-3 pr-4"><div class="font-medium flex items-center gap-2">${esc(label(f.feature))}${isTarget ? pill("Target", "accent") : ""}</div><div class="font-mono text-xs text-zinc-500 mt-0.5">${esc(f.feature)}</div></td>
       <td class="py-3 pr-4">${pill(txt, tone)}</td>
       <td class="py-3 pr-4 num text-sm">${f.coverage == null ? '<span class="text-zinc-500">after join</span>' : f.status === "not_found" ? '<span class="text-zinc-400">—</span>' : `<div class="flex items-center gap-2"><div class="w-16 h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden"><div class="h-full bg-emerald-500" style="width:${f.coverage * 100}%"></div></div>${pct(f.coverage)}</div>`}</td>
-      <td class="py-3 text-sm text-zinc-600 dark:text-zinc-400 hidden md:table-cell">${esc(f.sources.join(", ") || "—")}</td></tr>`;
+      <td class="py-3 text-sm text-zinc-600 dark:text-zinc-400 hidden md:table-cell">${f.sources.length ? f.sources.map(s => {
+        const col = (srcById[s] && srcById[s].feature_map || {})[f.feature];
+        return `${esc(s)}${col ? ` <span class="font-mono text-xs text-zinc-500">· ${esc(col.trim())}</span>` : ""}`;
+      }).join("<br>") : "—"}</td></tr>`;
   }).join("");
   const TC = {authority: "Authority", freshness: "Freshness", coverage: "Coverage", structure: "Structure", accessibility: "Licence & access"};
   const rank = (c) => d.selected.includes(c.source_id) ? (c.role === "entity" ? 2 : 1) : 0;  // used > planned > not used
@@ -388,7 +392,7 @@ function viewSources() {
     ${(d.warnings || []).filter(w => w.includes("advisory")).map(w => `<div class="mt-4">${callout("info", "Fewer rows than suggested", esc(w.replace(/ \(advisory\)$/, "")) + ". This is a warning only; you can still build.")}</div>`).join("")}
     ${!d.deliverable ? `<div class="mt-4">${callout("bad", "Nothing will be fabricated", "No registered source provides what this problem needs. Register an open dataset in <span class=\"font-mono\">data/sources.json</span>, or try a problem the registered sources cover.", "alert")}</div>` : ""}
     <div class="grid xl:grid-cols-[minmax(0,1fr)_340px] gap-6 mt-6">
-      ${card(`<div class="px-5 pt-4"><h2 class="font-semibold">Column availability</h2></div><div class="px-5 pb-3 overflow-x-auto scroll-thin"><table class="w-full text-sm"><thead><tr class="text-left text-xs text-zinc-500"><th class="py-2 pr-4 font-medium">Column</th><th class="py-2 pr-4 font-medium">Status</th><th class="py-2 pr-4 font-medium">Coverage</th><th class="py-2 font-medium hidden md:table-cell">From</th></tr></thead><tbody>${feasRows}</tbody></table></div>`)}
+      ${card(`<div class="px-5 pt-4"><h2 class="font-semibold">Column availability</h2></div><div class="px-5 pb-3 overflow-x-auto scroll-thin"><table class="w-full text-sm"><thead><tr class="text-left text-xs text-zinc-500"><th class="py-2 pr-4 font-medium">Column</th><th class="py-2 pr-4 font-medium">Status</th><th class="py-2 pr-4 font-medium">Coverage</th><th class="py-2 font-medium hidden md:table-cell">From (source · column)</th></tr></thead><tbody>${feasRows}</tbody></table></div>`)}
       <div><h2 class="font-semibold text-sm mb-3">Sources</h2><div class="space-y-3">${srcCards}</div>${rejected}</div>
     </div>
     ${actionBar(d.deliverable ? `Trust = 35% authority · 20% freshness · 20% coverage · 15% structure · 10% licence` : `Approval is disabled until a source covers the target.`,
@@ -514,6 +518,16 @@ function viewResults() {
     provisional += `<div class="mt-6">${callout("warn", "AI review was unavailable for this run",
       `The domain-judgement check couldn't run (${esc(why.includes("overloaded") ? "the AI provider was overloaded" : why.slice(0, 160))}). Leakage protection relied on rules only, and column scores use model and statistics alone. Re-running usually fixes this.
        <div class="mt-3"><button id="btn-rerun" class="${BTN2}">Re-run scoring</button></div>`, "alert")}</div>`;
+  }
+  const tooGood = (rel.notes || []).find(n => n.startsWith("suspiciously perfect"));
+  if (tooGood) {
+    provisional += `<div class="mt-6">${callout("warn", "This score is suspiciously perfect",
+      `No leakage rule fired, yet the model is almost never wrong on unseen rows. Real-world data is rarely this predictable: the source may be synthetic (generated by rules), or a column may encode the answer under an innocent name. Check the source and the top feature before trusting this dataset.`, "alert")}</div>`;
+  }
+  const worse = (rel.notes || []).find(n => n.startsWith("worse than average"));
+  if (worse) {
+    provisional += `<div class="mt-6">${callout("warn", "The model is worse than predicting the average",
+      `${esc(worse.replace(/^worse than average: /, ""))} Removing confirmed entry errors from the source, or predicting on a log scale, usually fixes this.`, "alert")}</div>`;
   }
   const kpis = [
     ["Rows", nfmt(j.dataset.rows), `${nfmt(ig.rows_after_union)} merged · ${ig.exact_removed + ig.near_removed} duplicates removed`],

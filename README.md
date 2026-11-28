@@ -55,4 +55,17 @@ Open http://localhost:8000. Flow: problem → review the spec (untick features) 
 - quality report;
 - downloads and a dataset preview.
 
-If validation needs review (e.g. an unknown currency), nothing is delivered until you press "Continue anyway (provisional)". The two example problems are served from the LLM cache (free). Data comes from the files registered in `data/sources.json`, because Stage 3 (live acquisition) is not built yet.
+If validation needs review (e.g. an unknown currency), nothing is delivered until you press "Continue anyway (provisional)".
+
+### Where the data comes from
+1. **Registered files first:** the open files listed in `data/sources.json` (the seven examples). They are reviewed, trusted and fast.
+2. **Live search second:** if no registered file fits the problem, the Hugging Face Hub is searched live. The best match is checked (the model must confirm that the matched column is *exactly* the target, not a proxy), then downloaded as Parquet into `data/raw/hf/` and built like any other source.
+3. **Otherwise it stops honestly:** if no open dataset has the target (for example a city or company with no public data), the feasibility page says so and nothing is fabricated.
+
+### Sharing the project (a fresh clone or zip is not enough on its own)
+Three things are deliberately **not** in git (`.gitignore`), so a teammate must add them:
+| What | Why it is not in git | Without it |
+|---|---|---|
+| `data/raw/*` (the example data files) | Licences: some files may not be redistributed (see `data/README.md`) | every example says "File missing / no trustable source". Download them as in `data/README.md`, or copy the folder |
+| `.cache/llm_cache.sqlite` (saved model answers) | Machine-local cache | examples call the model again (a fraction of a cent each) and answers may differ slightly |
+| `.env` (your API key) | Secret | the model cannot be called at all. Copy `.env.example` to `.env` and add **your own** OpenRouter key |

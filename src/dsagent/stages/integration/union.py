@@ -21,7 +21,7 @@ from dsagent.config import IntegrationConfig
 from dsagent.schemas.source import SourceCandidate
 from dsagent.schemas.spec import DatasetSpec, Feature
 from dsagent.stages.integration.normalise import (
-    ColumnReport, is_missing, looks_like_date, looks_numeric, normalise_column, parse_date, parse_number,
+    ColumnReport, is_missing, looks_like_date, looks_numeric, normalise_column, parse_bool, parse_date, parse_number,
 )
 from dsagent.text import norm
 
@@ -118,8 +118,9 @@ def reconcile_dtypes(spec: DatasetSpec, sources: list[SourceTable]) -> tuple[Dat
     notes: list[str] = []
     fixed: dict[str, str] = {}
     for f in [spec.target, *spec.features]:
-        if f.dtype not in ("int", "float"):
+        if f.dtype not in ("int", "float", "bool"):
             continue
+        fits = looks_numeric if f.dtype != "bool" else (lambda v: parse_bool(v) is not None)
         present = parsed = 0
         for s in sources:
             col = s.candidate.feature_map.get(f.name)
@@ -129,15 +130,16 @@ def reconcile_dtypes(spec: DatasetSpec, sources: list[SourceTable]) -> tuple[Dat
                 if is_missing(v):
                     continue
                 present += 1
-                parsed += looks_numeric(v)
+                parsed += fits(v)
         if present and parsed / present < 0.5:
             if f is spec.target and spec.task_type == "regression":
                 notes.append(f"target '{f.name}': only {parsed}/{present} values are numeric; "
                              "regression target left as declared (values become null and are reported)")
                 continue
             fixed[f.name] = "category"
+            kind = "yes/no values" if f.dtype == "bool" else "numbers"
             notes.append(f"{f.name}: spec says {f.dtype}, but {present - parsed}/{present} values are "
-                         "not numbers; treated as category")
+                         f"not {kind}; treated as category")
     if not fixed:
         return spec, notes
     feats = [f.model_copy(update={"dtype": fixed[f.name], "unit": None, "expected_range": None})

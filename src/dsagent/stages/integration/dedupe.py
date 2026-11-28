@@ -72,37 +72,69 @@ def _keep_best(group: list[int], trust: list[float]) -> int:
 def dedupe(
     table: pl.DataFrame, feature_cols: list[str], target: str, cfg: IntegrationConfig
 ) -> tuple[pl.DataFrame, DedupeReport]:
+    """Two tiers of comparison:
+
+    * rows of the SAME source are compared on every column that source recorded;
+    * rows of DIFFERENT sources are compared on the columns they share, and merged only
+      as a one-to-one match (one row from each source in the group).
+
+    Found 2026-11-28 on the CDC diabetes indicators: comparing everything on the shared
+    columns only removed 207,434 genuine survey respondents who happened to agree on the
+    5 columns the three sources had in common. When no source has columns of its own
+    (all registered examples), both tiers reduce to the original single comparison.
+    """
     rep = DedupeReport(rows_in=table.height)
     if table.height == 0:
         return table, rep
     extras = [c for c in table.columns if not c.startswith("_") and c not in feature_cols]
-    # An extra column only one source has would make that source's rows look different
-    # from everyone else's; use only extras present in >= 2 sources (or all, if 1 source).
-    n_src = table["_source_id"].n_unique()
-    shared_extras = [c for c in extras
-                     if n_src == 1 or table.filter(pl.col(c).is_not_null())["_source_id"].n_unique() >= 2]
-    feature_cols = list(feature_cols) + shared_extras
-    rows = table.select(feature_cols).to_dicts()
+    srcs = table["_source_id"].to_list()
+    src_names = sorted(set(srcs))
+    present = {c: set(table.filter(pl.col(c).is_not_null())["_source_id"].unique().to_list()) for c in extras}
+    # An extra only one source has is that source's private column.
+    shared_extras = [c for c in extras if len(src_names) == 1 or len(present[c]) >= 2]
+    private = {sname: [c for c in extras if present[c] == {sname} and len(src_names) > 1] for sname in src_names}
+    shared_cols = list(feature_cols) + shared_extras
+    all_cols = list(feature_cols) + extras
+    rows = table.select(all_cols).to_dicts()
     trust = table["_source_trust"].to_list()
     refs = table["_row_ref"].to_list()
-    srcs = table["_source_id"].to_list()
     support: dict[int, set[str]] = {}  # kept row -> sources that contained this record
     disagree: set[int] = set()
 
-    # 1. exact duplicates
+    def own_key(i: int) -> tuple:
+        return tuple(rows[i][c] for c in shared_cols + private[srcs[i]])
+
+    # 1a. exact duplicates within a source (every column it recorded)
     first: dict[tuple, list[int]] = {}
-    for i, r in enumerate(rows):
-        first.setdefault(tuple(r[c] for c in feature_cols), []).append(i)
+    for i in range(len(rows)):
+        first.setdefault((srcs[i], *own_key(i)), []).append(i)
     keep = set()
     for idxs in first.values():
         best = _keep_best(idxs, trust)
         keep.add(best)
-        support[best] = {srcs[i] for i in idxs}
+        support[best] = {srcs[best]}
         rep.exact_removed += len(idxs) - 1
+
+    # 1b. exact duplicates across sources (shared columns)
+    cross: dict[tuple, list[int]] = {}
+    for i in sorted(keep):
+        cross.setdefault(tuple(rows[i][c] for c in shared_cols), []).append(i)
+    for idxs in cross.values():
+        group_srcs = [srcs[i] for i in idxs]
+        if len(set(group_srcs)) < 2:
+            continue
+        if len(set(group_srcs)) != len(group_srcs) and any(private[x] for x in group_srcs):
+            continue  # not one-to-one between sources with their own columns: ambiguous, keep all
+        best = _keep_best(idxs, trust)
+        for i in idxs:
+            if i != best:
+                keep.discard(i)
+                rep.exact_removed += 1
+        support[best] = {srcs[i] for i in idxs}
 
     # 2. near duplicates among the survivors (signature excludes the target so that
     # the same listing re-posted at a different price is still caught and reported)
-    sig_cols = [c for c in feature_cols if c != target]
+    sig_cols = [c for c in shared_cols if c != target]
     survivors = sorted(keep)
     lsh = MinHashLSH(threshold=cfg.near_dup_threshold, num_perm=cfg.minhash_perm)
     mh: dict[int, MinHash] = {}
@@ -116,6 +148,17 @@ def dedupe(
         for i in usable:
             session.insert(str(i), mh[i])
 
+    def similar_enough(a: int, b: int) -> bool:
+        """Same source with private columns: those columns must agree too."""
+        own = private[srcs[a]]
+        if not own:
+            return True
+        sa = signature(rows[a], own, cfg.signature_round_sig)
+        sb = signature(rows[b], own, cfg.signature_round_sig)
+        if not sa and not sb:
+            return True
+        return len(sa & sb) / max(1, len(sa | sb)) >= cfg.near_dup_threshold
+
     seen: set[int] = set()
     for i in survivors:
         if i in seen or i not in mh:
@@ -126,10 +169,18 @@ def dedupe(
             continue
         rep.groups += 1
         best = _keep_best(group, trust)
+        counts: dict[str, int] = {}
+        for j in group:
+            counts[srcs[j]] = counts.get(srcs[j], 0) + 1
         merged = set(support.get(best, {srcs[best]}))
         for j in group:
             if j == best:
                 continue
+            if srcs[j] == srcs[best]:
+                if not similar_enough(best, j):
+                    continue
+            elif (private[srcs[j]] or private[srcs[best]]) and (counts[srcs[j]] > 1 or counts[srcs[best]] > 1):
+                continue  # many-to-many between sources with their own columns: ambiguous
             if _targets_agree(rows[best][target], rows[j][target], cfg.target_conflict_rel_tol):
                 merged |= support.get(j, {srcs[j]})
                 keep.discard(j)

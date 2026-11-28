@@ -11,6 +11,7 @@ discover_sources(spec, catalogs, llm) -> DiscoveryResult
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -21,7 +22,7 @@ from dsagent.schemas.report import FeasibilityItem
 from dsagent.schemas.source import SourceCandidate, SourceDescriptor
 from dsagent.schemas.spec import DatasetSpec
 from dsagent.stages.discovery.catalogs import Catalog
-from dsagent.stages.discovery.matching import coverage, match_columns, name_score
+from dsagent.stages.discovery.matching import coverage, match_columns, name_score, verify_target
 from dsagent.trust.source_trust import SourceNotPermitted, trust_components, trust_score
 
 
@@ -60,9 +61,43 @@ def primary_place(region: str) -> str:
     return region.split(",")[0].strip().lower()
 
 
+# Old and new names of the same place (a dataset may use either).
+PLACE_ALIASES = [
+    {"bangalore", "bengaluru"}, {"mumbai", "bombay"}, {"chennai", "madras"}, {"kolkata", "calcutta"},
+    {"gurugram", "gurgaon"}, {"pune", "poona"}, {"thiruvananthapuram", "trivandrum"},
+    {"mysuru", "mysore"}, {"varanasi", "banaras"}, {"new delhi", "delhi"},
+]
+_PLACE_COL = ("city", "town", "region", "state", "location", "locality", "district", "area_name",
+              "place", "country", "province", "metro", "zone", "county")
+
+
+def place_names(region: str) -> set[str]:
+    r = primary_place(region)
+    names = {r}
+    for group in PLACE_ALIASES:
+        if r in group:
+            names |= group
+    return names
+
+
+def place_columns(columns: list[str]) -> list[str]:
+    """Columns that name a place (City, state, Locality ...)."""
+    return [c for c in columns if any(k in c.lower() for k in _PLACE_COL)]
+
+
 def _region_ok(src: SourceDescriptor, region: str | None) -> bool:
     if not region:
         return True
+    names = place_names(region)
+    if src.catalog == "huggingface":
+        hay = " ".join([src.title, src.source_id, src.notes]).lower().replace("_", " ").replace("-", " ")
+        if any(n in hay for n in names):
+            return True
+        if any(isinstance(v, str) and any(n in v.lower() for n in names) for row in src.sample_rows for v in row.values()):
+            return True
+        # Only the first rows are sampled; a multi-city table may list this place further
+        # down. Accept it provisionally; rows are filtered to the region after download.
+        return bool(place_columns(src.columns))
     r = primary_place(region)
     if src.region:
         s = src.region.lower()
@@ -86,6 +121,29 @@ def _score_entity(src, spec, llm, settings, now, rejected, warnings):
     if spec.target.name not in fmap:
         rejected.append((src.source_id, f"target '{spec.target.name}' not found in columns"))
         return None
+    if src.catalog == "huggingface":
+        bad = _target_values_misfit(spec, fmap[spec.target.name], src.sample_rows)
+        if bad:
+            rejected.append((src.source_id, bad))
+            return None
+    if src.catalog == "huggingface":
+        # Live-search sources were never reviewed by a person: a lookalike target
+        # ('takes diabetes medication' for 'has diabetes') would make the whole dataset
+        # answer a different question. Accept only an exact match, judged by the model.
+        if llm is None:
+            rejected.append((src.source_id, "target match not verified (no LLM available)"))
+            return None
+        try:
+            ok, why = verify_target(spec, fmap[spec.target.name], src.sample_rows, src.title, llm)
+        except BudgetExceeded:
+            raise
+        except Exception as exc:
+            rejected.append((src.source_id, f"target match not verified ({exc})"))
+            return None
+        if not ok:
+            rejected.append((src.source_id, f"column '{fmap[spec.target.name]}' is not the target ({why})"))
+            return None
+        warnings.append(f"{src.source_id}: target '{spec.target.name}' <- column '{fmap[spec.target.name]}' ({why})")
     # Topic relevance: a 'price' column alone does not make a crude-oil table a laptop
     # source. Require a minimum share of the non-target features as well.
     n_feat = len(spec.features)
@@ -106,11 +164,42 @@ def _score_entity(src, spec, llm, settings, now, rejected, warnings):
     return SourceCandidate(
         source_id=src.source_id, url=src.url, kind=src.kind, role="entity", title=src.title,
         authority_class=src.authority_class, covers_features=sorted(fmap),
-        feature_map=fmap, coverage_by_feature=cov, est_rows=src.est_rows or len(src.sample_rows) or None,
+        feature_map=fmap, coverage_by_feature=cov, est_rows=src.est_rows or (None if src.catalog == "huggingface" else len(src.sample_rows) or None),
         last_updated=src.last_updated, licence=src.licence, robots_allowed=src.robots_allowed,
         trust_score=trust_score(comps, settings), trust_components=comps,
         notes="; ".join(filter(None, [src.notes, _llm_note(method)])),
     )
+
+
+def is_yes_no_question(target_name: str) -> bool:
+    """'has_heart_disease', 'will_churn', 'is_fraud': the name itself asks yes or no."""
+    return bool(re.match(r"^(has|have|is|are|was|were|will|would|did|does|do|can|should)_", target_name))
+
+
+def _target_values_misfit(spec: DatasetSpec, column: str, rows: list[dict]) -> str | None:
+    """A live source whose target values do not fit the target's type answers a different
+    question (e.g. a 0-4 severity scale where yes/no is asked). Deterministic, no LLM."""
+    from dsagent.stages.integration.normalise import is_missing, looks_numeric
+
+    vals = [r.get(column) for r in rows if not is_missing(r.get(column))]
+    if not vals:
+        return f"target column '{column}' is empty in the sample"
+    dtype = spec.target.dtype
+    if dtype == "bool" or (spec.task_type == "classification" and is_yes_no_question(spec.target.name)):
+        distinct = {str(v).strip().lower() for v in vals}
+        if len(distinct) <= 2:
+            return None  # any two labels ('Yes'/'No', 'Churned'/'Stayed') answer a yes/no question
+        return (f"target column '{column}' has {len(distinct)} different values "
+                f"({', '.join(sorted(distinct)[:5])}), but the question is yes/no")
+    if dtype in ("int", "float"):
+        bad = sum(not looks_numeric(v) for v in vals)
+        kind = "numbers"
+    else:
+        return None
+    if bad / len(vals) > 0.05:
+        examples = sorted({str(v) for v in vals if not looks_numeric(v)})[:4]
+        return f"target column '{column}' is not {kind} ({bad}/{len(vals)} values such as {', '.join(examples)})"
+    return None
 
 
 def _llm_note(method: dict[str, str]) -> str:
@@ -178,7 +267,8 @@ def discover_sources(
             if r:
                 contexts.append(r)
 
-    entities.sort(key=lambda c: -c.trust_score)
+    # Ties in trust: for live sources prefer the larger dataset (registered files keep their order).
+    entities.sort(key=lambda c: (-c.trust_score, -(c.est_rows or 0) if c.source_id.startswith("hf:") else 0))
     contexts.sort(key=lambda x: -x[0].trust_score)
 
     # --- complementary selection -------------------------------------------------
@@ -186,6 +276,11 @@ def discover_sources(
     for c in entities:
         if c.trust_score < d.min_trust:
             rejected.append((c.source_id, f"trust {c.trust_score:.2f} below minimum {d.min_trust}"))
+        elif c.source_id.startswith("hf:") and any(x.source_id.startswith("hf:") for x in selected):
+            # Unreviewed datasets are never stacked: their target encodings may differ
+            # (found 2026-11-28: three heart-disease sets coded 0/1, 0-4 and possibly
+            # inverted gave a holdout AUC of 0.46). The best one is used alone.
+            rejected.append((c.source_id, "another live dataset was chosen; unreviewed datasets are not merged"))
         elif len(selected) < d.max_entity_sources:
             selected.append(c)
     have = {f for c in selected for f in c.feature_map}
@@ -263,8 +358,11 @@ def discover_sources(
         if feat.required and by_f[feat.name].status == "not_found":
             blocking.append(f"required feature '{feat.name}' not found")
     floor = hard_min_rows(len(spec.features), settings)
-    if selected and total_rows and total_rows < floor:
+    if selected and total_rows and total_rows < floor and all(c.est_rows is not None for c in selected):
         blocking.append(f"only ~{total_rows} rows available; at least {floor} are needed for {len(spec.features)} features")
+    elif any(c.est_rows is None for c in selected):
+        warnings.append("row count of a live source is unknown until it is downloaded; "
+                        "the validation gate checks it before delivery")
     elif selected and total_rows and total_rows < spec.min_rows:
         warnings.append(f"only ~{total_rows} rows available; the spec suggested at least {spec.min_rows} (advisory)")
 

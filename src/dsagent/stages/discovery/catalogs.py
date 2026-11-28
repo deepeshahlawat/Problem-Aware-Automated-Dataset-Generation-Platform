@@ -133,31 +133,82 @@ _STOP = {
     "i", "we", "want", "would", "like", "to", "predict", "predicting", "estimate", "forecast",
     "classify", "the", "a", "an", "of", "in", "for", "from", "its", "it", "will", "whether",
     "next", "year", "based", "on", "using", "and", "or", "with", "what", "which", "per",
+    # verbs, pronouns and generic words that never name a dataset
+    "is", "are", "be", "been", "being", "was", "were", "has", "have", "had", "do", "does", "did",
+    "can", "could", "should", "may", "might", "get", "gets", "got", "make", "made", "given",
+    "their", "his", "her", "my", "our", "your", "they", "them", "this", "that", "these", "those",
+    "how", "many", "much", "if", "at", "by", "as", "into", "about", "after", "before", "when",
+    "number", "amount", "value", "values", "total", "level", "count", "rate", "score",
+    "some", "any", "each", "every", "who", "whose", "where", "not", "no", "yes",
+    "data", "dataset", "model", "prediction", "predictions", "probability", "likely",
+    # units and currencies (a column's unit, never a topic)
+    "inr", "usd", "eur", "gbp", "rs", "rupee", "rupees", "dollar", "dollars", "euro", "euros",
+    "lakh", "lakhs", "crore", "crores", "km", "kg", "kgs", "cm", "mm", "sqft", "sqm", "pct", "percent",
 }
+# Fine inside a phrase ('used car'), useless as a search on their own.
+_SINGLE_SKIP = {"used", "new", "old", "good", "bad", "high", "low", "big", "small", "city", "day",
+                "daily", "monthly", "yearly", "annual", "average", "mean", "final", "current", "future"}
 
 
-def search_queries(spec: DatasetSpec, max_queries: int = 3) -> list[str]:
-    """Hub search matches dataset names, so short noun phrases work best
-    ('house price'); the region is checked afterwards, not searched."""
+def _singular_word(w: str) -> str:
+    if len(w) > 3 and w.endswith("s") and not w.endswith(("ss", "us", "is")):
+        return w[:-1]
+    return w
+
+
+def search_queries(spec: DatasetSpec, max_queries: int = 4) -> list[str]:
+    """Search terms for a catalog that matches dataset names.
+
+    Short topical phrases work best ('house price', 'diabetes'). Only words that are
+    adjacent in the problem sentence form a phrase, so filler such as 'has' or 'their'
+    never ends up in a query. Order: phrases containing a target word, then the target
+    words, then other phrases, then single topic words. The region is checked
+    afterwards, not searched.
+    """
     region_words = set(norm(spec.region or "").split("_"))
-    words = [
-        w[:-1] if len(w) > 3 and w.endswith("s") else w
-        for w in re.findall(r"[a-z0-9]+", spec.problem_text.lower())
-        if w not in _STOP and w not in region_words
-    ]
-    target_words = [w for w in norm(spec.target.name).split("_") if w not in _STOP]
+    drop = _STOP | region_words
+    runs: list[list[str]] = [[]]  # runs of content words adjacent in the sentence
+    for w in re.findall(r"[a-z0-9]+", spec.problem_text.lower()):
+        if w in drop or w.isdigit():
+            if runs[-1]:
+                runs.append([])
+        else:
+            runs[-1].append(_singular_word(w))
+    runs = [r for r in runs if r]
+    words = [w for r in runs for w in r]
+    target_words = [w for w in norm(spec.target.name).split("_") if w not in drop and not w.isdigit()]
+    target_stems = {_singular_word(w) for w in target_words}
+    pairs = [f"{r[i]} {r[i + 1]}" for r in runs for i in range(len(r) - 1)]
+
     queries: list[str] = []
-    for i in range(len(words) - 1):
-        queries.append(f"{words[i]} {words[i + 1]}")
-    if words and target_words and target_words[0] not in words:
-        queries.append(f"{words[0]} {target_words[0]}")
-    queries += words[:1]
+    queries += [p for p in pairs if set(p.split()) & target_stems]
+    queries += [w for w in target_words if len(w) > 2 and w not in _SINGLE_SKIP]
+    queries += [p for p in pairs if not set(p.split()) & target_stems]
+    queries += [w for w in words if len(w) > 2 and w not in _SINGLE_SKIP]
     seen, out = set(), []
     for q in queries:
-        if q not in seen:
-            seen.add(q)
+        stem = " ".join(_singular_word(x) for x in q.split())
+        if stem not in seen:
+            seen.add(stem)
             out.append(q)
     return out[:max_queries]
+
+
+def pick_split(splits: list[dict]) -> dict:
+    """The split the catalog samples and acquisition downloads: 'train' of the first
+    config that has one, else the first split listed."""
+    if not splits:
+        raise RuntimeError("no splits")
+    return next((s for s in splits if s["split"] == "train"), splits[0])
+
+
+def rank_hits(hits: list[dict]) -> list[dict]:
+    """Drop datasets the Hub tags as text-only (abstracts, Q&A, chat); put tabular ones
+    first, then untagged ones, each by downloads."""
+    def mods(h):
+        return {t.split(":", 1)[1] for t in h.get("tags", []) if t.startswith("modality:")}
+    kept = [h for h in hits if not (mods(h) and "tabular" not in mods(h))]
+    return sorted(kept, key=lambda h: ("tabular" not in mods(h), -(h.get("downloads") or 0)))
 
 
 class HuggingFaceCatalog:
@@ -185,17 +236,28 @@ class HuggingFaceCatalog:
         return r.json()
 
     def find(self, spec: DatasetSpec) -> list[SourceDescriptor]:
-        seen: dict[str, dict] = {}
+        per_query: list[list[dict]] = []
         for q in search_queries(spec):
             try:
-                hits = self._get(f"{self.API}?search={quote(q)}&limit={self.limit}&full=true")
+                hits = self._get(f"{self.API}?search={quote(q)}&limit={3 * self.limit}&full=true")
             except BudgetExceeded:
                 raise  # a budget cap stops the run; it is not a network failure
             except Exception as exc:  # network problems degrade to fewer sources
                 self.warnings.append(f"search '{q}' failed: {exc}")
                 continue
-            for h in hits:
-                seen.setdefault(h["id"], h)
+            per_query.append(rank_hits(hits))
+        # The first query is the most specific (it carries the target), so it gets two
+        # slots per round; the others one each. Stops when `limit` datasets are chosen.
+        seen: dict[str, dict] = {}
+        pos = [0] * len(per_query)
+        while len(seen) < self.limit and any(p < len(h) for p, h in zip(pos, per_query)):
+            for i, hits in enumerate(per_query):
+                for _ in range(2 if i == 0 else 1):
+                    while pos[i] < len(hits) and hits[pos[i]]["id"] in seen:
+                        pos[i] += 1
+                    if pos[i] < len(hits) and len(seen) < self.limit:
+                        seen[hits[pos[i]]["id"]] = hits[pos[i]]
+                        pos[i] += 1
         out = []
         for ds_id, h in list(seen.items())[: self.limit]:
             try:
@@ -208,9 +270,7 @@ class HuggingFaceCatalog:
 
     def _describe(self, ds_id: str, hit: dict) -> SourceDescriptor:
         splits = self._get(f"{self.SERVER}/splits?dataset={quote(ds_id, safe='')}")["splits"]
-        if not splits:
-            raise RuntimeError("no splits")
-        sp = next((s for s in splits if s["split"] == "train"), splits[0])
+        sp = pick_split(splits)
         fr = self._get(
             f"{self.SERVER}/first-rows?dataset={quote(ds_id, safe='')}"
             f"&config={quote(sp['config'])}&split={quote(sp['split'])}"
@@ -224,6 +284,15 @@ class HuggingFaceCatalog:
         if not lic:
             lic = next((t.split(":", 1)[1] for t in hit.get("tags", []) if t.startswith("license:")), None)
         modified = hit.get("lastModified")
+        n_rows = None
+        try:
+            size = self._get(f"{self.SERVER}/size?dataset={quote(ds_id, safe='')}").get("size", {})
+            n_rows = next((x.get("num_rows") for x in size.get("splits", [])
+                           if x.get("config") == sp["config"] and x.get("split") == sp["split"]), None)
+        except BudgetExceeded:
+            raise
+        except Exception:
+            pass  # row count unknown: the sample size stands in
         return SourceDescriptor(
             source_id=f"hf:{ds_id}",
             title=ds_id,
@@ -235,6 +304,8 @@ class HuggingFaceCatalog:
             last_updated=datetime.fromisoformat(modified.replace("Z", "+00:00")) if modified else None,
             columns=columns,
             sample_rows=rows,
+            est_rows=n_rows,
             catalog=self.name,
-            notes=f"downloads={hit.get('downloads')}; sample of {len(rows)} rows from datasets-server",
+            notes=(f"downloads={hit.get('downloads')}; config={sp['config']}; split={sp['split']}; "
+                   f"sample of {len(rows)} rows from datasets-server"),
         )

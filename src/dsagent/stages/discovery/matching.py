@@ -145,3 +145,37 @@ def match_columns(
                 method[m.feature] = "llm"
                 used.add(col)
     return mapping, method, notes
+
+
+# --- strict target check for live-catalog sources -----------------------------------
+
+TARGET_TEMPLATE_VERSION = "target-check-v1"
+
+
+class TargetVerdict(BaseModel):
+    verdict: str = Field(description="'same', 'related' or 'different'")
+    reason: str
+
+
+TARGET_SYSTEM = """You check whether a data column can serve as the prediction target of a \
+machine-learning problem. Answer 'same' only if the column records exactly the quantity or \
+outcome the problem asks to predict, for the same kind of entity (units may differ). \
+Answer 'related' if it is a proxy, a cause, a consequence, a treatment, a subset or a \
+different population (e.g. 'takes diabetes medication' for 'has diabetes', 'readmitted' for \
+'has the disease', a price per unit for a total price). Answer 'different' otherwise. \
+Use the dataset title and the sample values."""
+
+
+def verify_target(
+    spec: DatasetSpec, column: str, rows: list[dict[str, Any]], source_title: str, llm: LLMClient,
+) -> tuple[bool, str]:
+    """True only when the model judges the column to be exactly the target."""
+    payload = {
+        "problem": spec.problem_text,
+        "target": {"name": spec.target.name, "description": spec.target.description, "unit": spec.target.unit},
+        "dataset_title": source_title,
+        "column": {"name": column, "samples": _samples(rows, column, k=10)},
+    }
+    res = llm.structured(role="cheap", system=TARGET_SYSTEM, user=dumps_for_prompt(payload),
+                         schema=TargetVerdict, template_version=TARGET_TEMPLATE_VERSION, max_tokens=800)
+    return res.verdict.strip().lower() == "same", f"{res.verdict}: {res.reason}"

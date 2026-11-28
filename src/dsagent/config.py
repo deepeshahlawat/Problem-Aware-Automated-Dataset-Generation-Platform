@@ -81,6 +81,7 @@ class RelevanceConfig(BaseModel):
     leakage_auc: float = 0.99
     pair_leakage_r2: float = 0.98  # log(target) ~ log(a) + log(b): target = a*b or a = target/b
     near_constant_share: float = 0.99
+    too_good_score: float = 0.99  # holdout score at or above this is flagged as suspicious
     holdout_share: float = 0.2  # final test split, untouched until the single final score
     max_rows_signals: int = 20_000  # rows sampled for signals and strategy CV (speed)
     permutation_repeats: int = 5
@@ -140,7 +141,12 @@ class DiscoveryConfig(BaseModel):
     sample_rows: int = 200
     min_rows_floor: int = 200
     min_rows_per_feature: int = 10
-    hf_search_limit: int = 8
+    hf_search_limit: int = 12
+    # Live Hugging Face search is the fallback when no registered file fits the problem.
+    hf_fallback: bool = True
+    hf_cache_dir: str = "data/raw/hf"
+    hf_max_bytes: int = 150_000_000
+    hf_max_rows: int = 50_000  # plenty for training; keeps a live run to about a minute
 
 
 class IntegrationConfig(BaseModel):
