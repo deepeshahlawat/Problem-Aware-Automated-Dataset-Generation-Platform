@@ -62,6 +62,12 @@ class SourceCandidate(BaseModel):
     coverage_by_feature: dict[str, float] = Field(
         default_factory=dict, description="non-null share in the sampled rows"
     )
+    shifts: dict[str, str] = Field(
+        default_factory=dict,
+        description="feature -> time shift of its mapped column, e.g. 'lag:1:day' (derived at integration)",
+    )
+    time_key: Optional[str] = Field(default=None, description="observation date/time column used for shifts")
+    group_key: Optional[str] = Field(default=None, description="city/station column shifts are computed within")
     est_rows: Optional[int] = None
     last_updated: Optional[datetime] = None
     licence: Optional[str] = None

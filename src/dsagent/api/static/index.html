@@ -291,7 +291,7 @@ function viewSpec() {
   const rows = s.features.map(f => `<li class="py-4 border-t border-zinc-100 dark:border-zinc-800 first:border-0 grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4 gap-y-3 items-start">
       <input type="checkbox" class="keep mt-1 w-4 h-4 accent-[#1f7b72]" value="${esc(f.name)}" checked ${locked ? "disabled" : ""} aria-label="Include ${esc(label(f.name))}">
       <div class="min-w-0"><div class="font-medium">${esc(label(f.name))}</div>
-        <div class="font-mono text-xs text-zinc-500 mt-0.5 break-all">${esc(f.name)}${f.unit ? " · " + esc(f.unit) : ""}</div>
+        <div class="flex flex-wrap items-center gap-1.5 mt-1"><input data-name="${esc(f.name)}" value="${esc(f.name)}" ${locked ? "disabled" : ""} spellcheck="false" aria-label="Column name for ${esc(label(f.name))}" title="Rename to the name a dataset would use (e.g. no2 instead of prev_day_no2)" class="font-mono text-xs text-zinc-600 dark:text-zinc-300 rounded border border-transparent hover:border-zinc-300 focus:border-zinc-400 dark:hover:border-zinc-700 bg-transparent px-1 py-0.5 -ml-1 min-w-0 w-56 max-w-full">${f.unit ? `<span class="font-mono text-xs text-zinc-500">· ${esc(f.unit)}</span>` : ""}</div>
         <p class="text-sm text-zinc-600 dark:text-zinc-400 mt-1.5 leading-relaxed">${esc(f.description)}</p></div>
       <div class="col-start-2 sm:col-start-3 flex items-center gap-3 sm:justify-end">
         <label class="text-xs text-zinc-500 flex items-center gap-2">Type
@@ -305,7 +305,7 @@ function viewSpec() {
   const nd = s.target;
   $("view").innerHTML = `<div class="fade">
     ${eyebrow("Step 2 · Human checkpoint")}${H1("Review the proposed specification")}
-    ${lead(`The analyst proposes <b>${s.features.length} features</b> to predict <b>${esc(label(nd.name))}</b>${s.region ? ` in <b>${esc(s.region)}</b>` : ""}. Untick anything you don't want, fix any wrong type, and approve. Nothing is fetched or merged until you do.`)}
+    ${lead(`The analyst proposes <b>${s.features.length} features</b> to predict <b>${esc(label(nd.name))}</b>${s.region ? ` in <b>${esc(s.region)}</b>` : ""}. Untick anything you don't want, rename or retype any column, and approve. Nothing is fetched or merged until you do.`)}
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6">${[
       ["Target", label(nd.name), nd.unit ? `Unit: ${nd.unit}` : nd.name],
       ["Task", s.task_type === "regression" ? "Predict a number" : s.task_type === "classification" ? "Predict a category" : s.task_type, s.task_type],
@@ -316,6 +316,10 @@ function viewSpec() {
       <label for="min-rows">Rows wanted at least</label>
       <input id="min-rows" type="number" min="1" step="1" value="${s.min_rows}" ${locked ? "disabled" : ""} class="w-28 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 py-1.5 num">
       <span class="text-xs text-zinc-500">The analyst's suggestion. Falling short only warns; fewer than 200 rows (or 10 per feature) blocks delivery.</span></div>
+    <div class="mt-3 flex flex-wrap items-center gap-3 text-sm text-zinc-600 dark:text-zinc-400">
+      <label for="target-name">Target column</label>
+      <input id="target-name" value="${esc(nd.name)}" ${locked ? "disabled" : ""} spellcheck="false" class="w-64 font-mono text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 py-1.5">
+      <span class="text-xs text-zinc-500">Names are editable. Time-shifted names such as <span class="font-mono">prev_day_no2</span> or <span class="font-mono">next_day_aqi</span> are derived from the same-day column by date.</span></div>
     <div class="grid xl:grid-cols-[minmax(0,1fr)_300px] gap-6 mt-6">
       ${card(`<div class="px-5 pt-4 pb-2 flex items-center justify-between"><h2 class="font-semibold">Features</h2><span id="sel-count" class="text-sm text-zinc-500 num"></span></div><ul class="px-5 pb-2">${rows}</ul>`)}
       <div>${card(`<div class="p-4"><h2 class="font-semibold text-sm">Analyst notes</h2><ul class="mt-3 space-y-3">${notes.map(([ic, t]) => `<li class="flex gap-2 text-sm text-zinc-600 dark:text-zinc-400"><span class="text-zinc-400 mt-0.5">${icon(ic)}</span><span>${esc(t)}</span></li>`).join("") || '<li class="text-sm text-zinc-500">No notes.</li>'}</ul></div>`)}</div>
@@ -333,9 +337,12 @@ async function approveSpec() {
   state.job.spec.features.forEach(f => {
     const t = document.querySelector(`[data-type="${CSS.escape(f.name)}"]`).value;
     const rq = document.querySelector(`[data-req="${CSS.escape(f.name)}"]`).checked;
-    const o = {}; if (t !== f.dtype) o.dtype = t; if (rq !== f.required) o.required = rq;
+    const nm = document.querySelector(`[data-name="${CSS.escape(f.name)}"]`).value.trim();
+    const o = {}; if (t !== f.dtype) o.dtype = t; if (rq !== f.required) o.required = rq; if (nm && nm !== f.name) o.name = nm;
     if (Object.keys(o).length) overrides[f.name] = o;
   });
+  const tn = $("target-name").value.trim();
+  if (tn && tn !== state.job.spec.target.name) overrides.__target__ = {name: tn};
   const b = $("btn-spec"); b.disabled = true; b.innerHTML = `<span class="w-4 h-4 border-2 border-white/70 border-t-transparent rounded-full spin"></span> Matching sources…`;
   const minRows = parseInt($("min-rows").value, 10) || null;
   try { state.job = await api(`/api/jobs/${state.job.id}/spec/approve`, {drop_features: drop, overrides, min_rows: minRows}); go("sources"); }
@@ -352,6 +359,8 @@ function viewSources() {
   const optionalMissing = d.feasibility.filter(f => f.status === "not_found" && f.note.includes("optional")).length;
   const seg = ["found", "partial", "derivable", "not_found"].map(k => counts[k] ? `<div class="h-full ${{found: "bg-emerald-500", partial: "bg-amber-400", derivable: "bg-sky-400", not_found: "bg-zinc-300 dark:bg-zinc-700"}[k]}" style="width:${counts[k] / total * 100}%" title="${STATUS[k][0]}: ${counts[k]}"></div>` : "").join("");
   const entitySel = d.candidates.filter(c => c.role === "entity" && d.selected.includes(c.source_id));
+  const missingReq = d.blocking.filter(b => b.startsWith("required feature")).map(b => (b.match(/'([^']+)'/) || [])[1]).filter(Boolean);
+  const onlyReq = !d.deliverable && d.blocking.length > 0 && missingReq.length === d.blocking.length;
   const verdict = d.deliverable
     ? `<b>${counts.found + counts.partial} of ${total}</b> columns are available from <b>${entitySel.length} source${entitySel.length === 1 ? "" : "s"}</b>${counts.derivable ? `, ${counts.derivable} can be derived once live acquisition exists` : ""}${counts.not_found ? `, and ${counts.not_found} were not found${optionalMissing === counts.not_found ? " (all optional)" : ""}` : ""}.`
     : `This dataset can't be built honestly: ${esc(d.blocking.join("; "))}.`;
@@ -390,7 +399,10 @@ function viewSources() {
       <div class="mt-4 h-2 rounded-full overflow-hidden flex bg-zinc-100 dark:bg-zinc-800" role="img" aria-label="Feature availability">${seg}</div>
       <div class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">${Object.keys(counts).map(k => `<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${{found: "bg-emerald-500", partial: "bg-amber-400", derivable: "bg-sky-400", not_found: "bg-zinc-300 dark:bg-zinc-600"}[k]}"></span>${STATUS[k][0]} <b class="num text-zinc-800 dark:text-zinc-200">${counts[k]}</b></span>`).join("")}</div></div>`)}</div>
     ${(d.warnings || []).filter(w => w.includes("advisory")).map(w => `<div class="mt-4">${callout("info", "Fewer rows than suggested", esc(w.replace(/ \(advisory\)$/, "")) + ". This is a warning only; you can still build.")}</div>`).join("")}
-    ${!d.deliverable ? `<div class="mt-4">${callout("bad", "Nothing will be fabricated", "No registered source provides what this problem needs. Register an open dataset in <span class=\"font-mono\">data/sources.json</span>, or try a problem the registered sources cover.", "alert")}</div>` : ""}
+    ${onlyReq ? `<div class="mt-4">${callout("warn", "Almost there: only some required columns are missing",
+        `The target was found${entitySel.length ? ` in <b>${esc(entitySel.map(c => c.title).join(", "))}</b>` : ""}. These columns you marked required are not in it: <b>${esc(missingReq.map(label).join(", "))}</b>. Continue without them, or go back and rename them to the name the data uses.
+         <div class="mt-3"><button id="btn-optional" class="${BTN}">Continue without them</button></div>`, "alert")}</div>`
+      : !d.deliverable ? `<div class="mt-4">${callout("bad", "Nothing will be fabricated", "Neither the registered files nor a live search of open datasets provides the target of this problem. Try rewording it, renaming the target to the name a dataset would use (for example aqi instead of next_day_aqi), or register an open dataset in <span class=\"font-mono\">data/sources.json</span>.", "alert")}</div>` : ""}
     <div class="grid xl:grid-cols-[minmax(0,1fr)_340px] gap-6 mt-6">
       ${card(`<div class="px-5 pt-4"><h2 class="font-semibold">Column availability</h2></div><div class="px-5 pb-3 overflow-x-auto scroll-thin"><table class="w-full text-sm"><thead><tr class="text-left text-xs text-zinc-500"><th class="py-2 pr-4 font-medium">Column</th><th class="py-2 pr-4 font-medium">Status</th><th class="py-2 pr-4 font-medium">Coverage</th><th class="py-2 font-medium hidden md:table-cell">From (source · column)</th></tr></thead><tbody>${feasRows}</tbody></table></div>`)}
       <div><h2 class="font-semibold text-sm mb-3">Sources</h2><div class="space-y-3">${srcCards}</div>${rejected}</div>
@@ -399,6 +411,12 @@ function viewSources() {
       `<button class="${BTN2}" id="btn-back">${icon("back")} Back</button>${built ? `<button class="${BTN}" id="btn-feas">View results ${icon("arrow")}</button>` : `<button id="btn-feas" class="${BTN}" ${d.deliverable ? "" : "disabled"}>Approve & build dataset ${icon("arrow")}</button>`}`)}
   </div>`;
   $("btn-back").onclick = () => go("spec");
+  if (onlyReq) $("btn-optional").onclick = async () => {
+    const b = $("btn-optional"); b.disabled = true; b.textContent = "Re-checking sources…";
+    const overrides = Object.fromEntries(missingReq.map(m => [m, {required: false}]));
+    try { state.job = await api(`/api/jobs/${j.id}/spec/approve`, {drop_features: [], overrides, min_rows: null}); go("sources"); }
+    catch (e) { showInlineError(e.message); b.disabled = false; b.textContent = "Continue without them"; }
+  };
   $("btn-feas").onclick = built ? () => go(j.status === "building" ? "build" : "results") : () => build(false);
 }
 

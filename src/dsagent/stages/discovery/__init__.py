@@ -24,6 +24,7 @@ from dsagent.schemas.spec import DatasetSpec
 from dsagent.stages.discovery.catalogs import Catalog
 from dsagent.stages.discovery.matching import coverage, match_columns, name_score, verify_target
 from dsagent.trust.source_trust import SourceNotPermitted, trust_components, trust_score
+from dsagent.stages.temporal_shift import find_time_column, parse_shift, pick_group_column
 
 
 @dataclass
@@ -116,10 +117,24 @@ def _score_entity(src, spec, llm, settings, now, rejected, warnings):
     if not _region_ok(src, spec.region):
         rejected.append((src.source_id, f"region mismatch (wanted {spec.region})"))
         return None
-    fmap, method, notes = match_columns(spec, src.columns, src.sample_rows, llm)
+    mspec, base_of, shifts = _base_spec(spec)
+    time_col = find_time_column(src.columns, src.sample_rows) if shifts else None
+    if shifts and time_col is None:
+        mspec, base_of, shifts = spec, {}, {}  # no dates: a shifted feature cannot be derived here
+    fmap_b, method_b, notes = match_columns(mspec, [c for c in src.columns if c != time_col] if shifts else src.columns,
+                                            src.sample_rows, llm)
     warnings += [f"{src.source_id}: {n}" for n in notes]
+    fmap, method = {}, {}
+    for f in [spec.target, *spec.features]:
+        key = base_of.get(f.name, f.name)
+        if key in fmap_b:
+            fmap[f.name], method[f.name] = fmap_b[key], method_b[key]
+    shifts = {f: sh for f, sh in shifts.items() if f in fmap}
     if spec.target.name not in fmap:
-        rejected.append((src.source_id, f"target '{spec.target.name}' not found in columns"))
+        why = f"target '{spec.target.name}' not found in columns"
+        if spec.target.name in base_of:
+            why += f" (looked for '{base_of[spec.target.name]}' to shift in time)"
+        rejected.append((src.source_id, why))
         return None
     if src.catalog == "huggingface":
         bad = _target_values_misfit(spec, fmap[spec.target.name], src.sample_rows)
@@ -134,7 +149,7 @@ def _score_entity(src, spec, llm, settings, now, rejected, warnings):
             rejected.append((src.source_id, "target match not verified (no LLM available)"))
             return None
         try:
-            ok, why = verify_target(spec, fmap[spec.target.name], src.sample_rows, src.title, llm)
+            ok, why = verify_target(mspec, fmap[spec.target.name], src.sample_rows, src.title, llm)
         except BudgetExceeded:
             raise
         except Exception as exc:
@@ -164,7 +179,10 @@ def _score_entity(src, spec, llm, settings, now, rejected, warnings):
     return SourceCandidate(
         source_id=src.source_id, url=src.url, kind=src.kind, role="entity", title=src.title,
         authority_class=src.authority_class, covers_features=sorted(fmap),
-        feature_map=fmap, coverage_by_feature=cov, est_rows=src.est_rows or (None if src.catalog == "huggingface" else len(src.sample_rows) or None),
+        feature_map=fmap, coverage_by_feature=cov,
+        shifts={f: sh.encode() for f, sh in shifts.items()},
+        time_key=time_col if shifts else None,
+        group_key=pick_group_column([c for c in src.columns if c != time_col]) if shifts else None, est_rows=src.est_rows or (None if src.catalog == "huggingface" else len(src.sample_rows) or None),
         last_updated=src.last_updated, licence=src.licence, robots_allowed=src.robots_allowed,
         trust_score=trust_score(comps, settings), trust_components=comps,
         notes="; ".join(filter(None, [src.notes, _llm_note(method)])),
@@ -200,6 +218,41 @@ def _target_values_misfit(spec: DatasetSpec, column: str, rows: list[dict]) -> s
         examples = sorted({str(v) for v in vals if not looks_numeric(v)})[:4]
         return f"target column '{column}' is not {kind} ({bad}/{len(vals)} values such as {', '.join(examples)})"
     return None
+
+
+def _shift_words(code: str) -> str:
+    d, n, u = code.split(":")
+    span = f"{n} {u}{'s' if n != '1' else ''}" if u != "row" else f"{n} row(s)"
+    return f"{span} {'earlier' if d == 'lag' else 'later'}"
+
+
+def _base_spec(spec: DatasetSpec):
+    """Spec with time-shifted names replaced by their base quantity, for matching.
+
+    'prev_day_no2' and target 'next_day_aqi' are matched as 'no2' and 'aqi'; several
+    features may share one base (prev_day_aqi and next_day_aqi both come from 'aqi').
+    Returns (spec_for_matching, {feature: base}, {feature: Shift}).
+    """
+    shifts = {f.name: sh for f in [spec.target, *spec.features] if (sh := parse_shift(f.name))}
+    if not shifts:
+        return spec, {}, {}
+    base_of = {f: sh.base for f, sh in shifts.items()}
+    t = spec.target
+    if t.name in shifts:
+        sh = shifts[t.name]
+        t = t.model_copy(update={
+            "name": sh.base,
+            "description": f"{sh.base.replace('_', ' ')} as recorded at each time; the system derives the target "
+                           f"'{spec.target.name}' from it by taking the value {sh.describe().split(' ', 1)[1]}",
+        })
+    seen, feats = {t.name}, []
+    for f in spec.features:
+        name = base_of.get(f.name, f.name)
+        if name in seen:
+            continue
+        seen.add(name)
+        feats.append(f.model_copy(update={"name": name}) if name != f.name else f)
+    return spec.model_copy(update={"target": t, "features": feats or spec.features[:1]}), base_of, shifts
 
 
 def _llm_note(method: dict[str, str]) -> str:
@@ -338,6 +391,10 @@ def discover_sources(
             note = f"joined via {ctx[0].join_key}" + (" (derived)" if ctx[0].kind == "api" else "")
         else:
             status, cov, srcs, note = "not_found", 0.0, [], ""
+        sh_src = next((c for c in ent if f in c.shifts), None)
+        if sh_src:
+            note = (f"derived: {sh_src.feature_map[f]} {_shift_words(sh_src.shifts[f])} "
+                    f"per {sh_src.group_key or 'table'}; " + note).strip("; ")
         if f == spec.target.name:
             note = ("target; " + note).strip("; ")
         elif not feat.required and status == "not_found":

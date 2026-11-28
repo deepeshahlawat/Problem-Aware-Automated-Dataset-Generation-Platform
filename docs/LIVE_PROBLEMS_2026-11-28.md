@@ -44,3 +44,21 @@ Every outcome is honest: 7 built, 2 flagged with an explanation, 1 held, 1 clari
 - Results depend on what open data exists. City-specific or company-specific questions may correctly end in "no suitable open data".
 - Live datasets are community uploads: quality varies (synthetic tables, entry errors). The system flags what it can detect, and the two checkpoints let the user inspect the source and the column mapping before building.
 - Vague problems ("predict crop yield") get a clarification question, by design.
+
+## Follow-up: forecasting problems and editable specs (same day)
+**Problem reported by the user:** *"Develop a data set to predict the Air Quality Index (AQI) of Indian cities using historical pollution data, weather conditions and pollutant concentrations"* ended in "no trustable source", although public daily/hourly AQI tables for Indian cities exist.
+
+**Cause:** the analyst framed it as a forecast (target `next_day_aqi`; features `prev_day_aqi`, `prev_day_no2`, ...), but data sets record same-time columns (`aqi`, `no2`) with a date and a station or city. Nothing matched by name, and the user could not rename anything.
+
+**Fixes:**
+| Fix | Where |
+|---|---|
+| Time-shifted names (`prev_day_x`, `x_prev_day`, `yesterday_x`, `next_day_x`, `tomorrow_x`, `lag1_x`, `next_week_x`, ...) are matched to the base column `x` when the source has a date column; ordinary names such as `previous_campaign_outcome` are not treated as shifts | `stages/temporal_shift.py`, discovery |
+| The shifted values are derived after download by an exact time join per station/city (value exactly one day earlier or later), so gaps give missing values, never misaligned rows | `temporal_shift.materialise`, integration |
+| The feasibility page says how each column is derived ("derived: no2 1 day earlier per name") | discovery, UI |
+| Feature names **and the target name** are editable at the specification checkpoint | API `overrides`, UI |
+| When the only blockers are missing required columns, the page offers **"Continue without them"** instead of a dead end | UI |
+
+**Result (the user's exact sentence, through the web UI):** source `ixrbhii/india-aqi-hourly-cams` (hourly CAMS data for Indian monitoring stations); 49,812 rows; `next_day_aqi` = each station's AQI 24 hours later; lagged pollutants per station; honest holdout R² **0.88**, no warnings. The seven registered examples are unchanged (`eval/results/examples_20261128T094705Z.json`).
+
+**Limit:** live downloads are capped at 50,000 rows, so a 2-million-row source contributes its first 50,000 rows (a subset of stations and dates). Raise `hf_max_rows` in `config.py` for a fuller dataset.

@@ -74,6 +74,27 @@ class IntegrationResult:
         return paths
 
 
+def _derive_shifts(sources: list[SourceTable]) -> tuple[list[SourceTable], list[str]]:
+    """Materialise time-shifted features (prev_day_no2 = NO2 one day earlier, per city)."""
+    from dataclasses import replace
+
+    from dsagent.stages.temporal_shift import Shift, materialise, parse_shift
+
+    out, notes = [], []
+    for s in sources:
+        c = s.candidate
+        if not c.shifts or not c.time_key or c.time_key not in s.df.columns:
+            out.append(s)
+            continue
+        wanted = {f: (c.feature_map[f], Shift.decode((parse_shift(f) or Shift(f, "lag", "day")).base, code))
+                  for f, code in c.shifts.items() if f in c.feature_map}
+        df, new_cols, n = materialise(s.df, wanted, c.time_key, c.group_key)
+        notes += [f"{c.source_id}: {x}" for x in n]
+        cand = c.model_copy(update={"feature_map": {**c.feature_map, **new_cols}})
+        out.append(replace(s, candidate=cand, df=df))
+    return out, notes
+
+
 def integrate(
     spec: DatasetSpec,
     entity_sources: list[SourceTable],
@@ -85,6 +106,8 @@ def integrate(
     cfg = settings.integration
     warnings: list[str] = []
 
+    entity_sources, shift_notes = _derive_shifts(entity_sources)
+    warnings += shift_notes
     spec, dtype_notes = reconcile_dtypes(spec, entity_sources)
     warnings += [f"dtype corrected: {n}" for n in dtype_notes]
     table, col_reports = union_sources(spec, entity_sources, cfg)

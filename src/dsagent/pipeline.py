@@ -90,32 +90,56 @@ def start_job(problem: str, settings: Settings | None = None) -> Job:
 
 def approve_spec(job: Job, drop_features: list[str] | None = None, settings: Settings | None = None,
                  overrides: dict[str, dict] | None = None, min_rows: int | None = None) -> Job:
-    """Checkpoint 1 passed, then Stage 2. The user may remove features and correct
-    a feature's type or required flag (overrides: {name: {"dtype": ..., "required": ...}})."""
+    """Checkpoint 1 passed, then Stage 2. The user may remove features, rename features or
+    the target, and correct a feature's type or required flag.
+
+    overrides: {feature: {"name": ..., "dtype": ..., "required": ...}, "__target__": {"name": ...}}
+    Names refer to the spec as shown to the user (before any rename in this call).
+    """
+    from dsagent.text import norm
+
     settings = settings or get_settings()
     drop = set(drop_features or [])
+    overrides = dict(overrides or {})
     if min_rows and min_rows != job.spec.min_rows:
         job.spec = job.spec.model_copy(update={"min_rows": int(min_rows)})
         job.note(f"user set minimum rows to {min_rows}")
-    if overrides:
-        allowed = {"dtype", "required"}
-        feats = []
-        for f in job.spec.features:
-            o = {k: v for k, v in (overrides.get(f.name) or {}).items() if k in allowed}
-            if o.get("dtype") and o["dtype"] != f.dtype and o["dtype"] not in ("int", "float"):
-                o.update(unit=None, expected_range=None)  # a category has no unit or numeric range
-            if o:
-                feats.append(f.model_validate({**f.model_dump(), **o}))
-                job.note(f"user changed {f.name}: {o}")
-            else:
-                feats.append(f)
-        job.spec = job.spec.model_copy(update={"features": feats})
     if drop:
         kept = [f for f in job.spec.features if f.name not in drop]
         if not kept:
             raise ValueError("at least one feature must remain")
         job.spec = job.spec.model_copy(update={"features": kept})
         job.note(f"user removed features: {sorted(drop)}")
+
+    def renamed(old_name: str, o: dict) -> str | None:
+        new = norm(str(o.get("name") or ""))
+        return new if new and new != old_name else None
+
+    target = job.spec.target
+    t_new = renamed(target.name, overrides.pop("__target__", None) or {})
+    if t_new:
+        job.note(f"user renamed the target {target.name} -> {t_new}")
+        target = target.model_copy(update={"name": t_new})
+    allowed = {"dtype", "required"}
+    feats = []
+    for f in job.spec.features:
+        raw = overrides.get(f.name) or {}
+        o = {k: v for k, v in raw.items() if k in allowed}
+        if o.get("dtype") and o["dtype"] != f.dtype and o["dtype"] not in ("int", "float"):
+            o.update(unit=None, expected_range=None)  # a category has no unit or numeric range
+        new_name = renamed(f.name, raw)
+        if new_name:
+            o["name"] = new_name
+        if o:
+            feats.append(f.model_validate({**f.model_dump(), **o}))
+            job.note(f"user changed {f.name}: {o}")
+        else:
+            feats.append(f)
+    names = [target.name] + [f.name for f in feats]
+    dup = sorted({n for n in names if names.count(n) > 1})
+    if dup:
+        raise ValueError(f"two columns would have the same name: {', '.join(dup)}")
+    job.spec = job.spec.model_copy(update={"features": feats, "target": target})
     job.note("Stage 2: source discovery")
     llm = _llm(job, settings)
     cats = [LocalManifestCatalog(ROOT / settings.source_manifest_path, settings.discovery.sample_rows),
